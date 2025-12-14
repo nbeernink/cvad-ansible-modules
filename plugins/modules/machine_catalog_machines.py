@@ -97,7 +97,6 @@ def run_module():
 
     try:
         cvad_client = CVADClient(**module.params)
-        cvad_client.login()
 
         # variable re-assignment
         catalog_name = module.params["machine_catalog"]

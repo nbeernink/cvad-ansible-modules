@@ -298,7 +298,6 @@ class InventoryModule(BaseInventoryPlugin, Cacheable, Constructable):
                 password=password,
                 validate_certs=validate_certs,
             )
-            cvad_client.login()
 
             if machine_filter is not None:
                 all_machines = cvad_client.post("Machines/$search", machine_filter)

@@ -10,7 +10,6 @@ from ansible_collections.nbeernink.cvad.plugins.module_utils.client import CVADC
 @pytest.mark.default_cassette("client_login.yaml")
 def test_cvad_client_login(cvad_connection_args):
     client = CVADClient(**cvad_connection_args)
-    client.login()
 
     assert client.cvad_header is not None
     assert "Authorization" in client.cvad_header
@@ -25,7 +24,6 @@ def test_cvad_client_login(cvad_connection_args):
 @pytest.mark.default_cassette("client_pagination.yaml")
 def test_cvad_client_pagination(cvad_connection_args):
     client = CVADClient(**cvad_connection_args)
-    client.login()
 
     items = client.get("Machines?limit=2")
     assert len(items) == 3
@@ -38,7 +36,6 @@ def test_cvad_client_pagination(cvad_connection_args):
 @pytest.mark.default_cassette("client_rate_limit.yaml")
 def test_cvad_client_rate_limit(cvad_connection_args):
     client = CVADClient(**cvad_connection_args)
-    client.login()
 
     items = client.get("Machines")
     assert len(items) == 1
