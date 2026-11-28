@@ -209,9 +209,6 @@ class CVADClient:
                                 f"continuationToken={continuation_token}"
                             )
 
-                            # Be gentle with the API
-                            sleep(0.5)
-
                         else:
                             # Paging through API complete, break out of the loop
                             break

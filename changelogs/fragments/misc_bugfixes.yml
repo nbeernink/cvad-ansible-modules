@@ -3,3 +3,4 @@ minor_changes:
   - Module documentation improvements
   - Interal search function rename
   - Logic improvement in inventory script
+  - Remove induced sleep, no longer needed since client handles rate limiting
