@@ -15,7 +15,10 @@ def test_cvad_client_login(cvad_connection_args):
     assert client.cvad_header is not None
     assert "Authorization" in client.cvad_header
     assert client.cvad_header["Citrix-CustomerId"] == "CitrixOnPremises"
-    assert client.cvad_header["Citrix-InstanceId"] == "00000000-0000-0000-0000-000000000001"
+    assert (
+        client.cvad_header["Citrix-InstanceId"]
+        == "00000000-0000-0000-0000-000000000001"
+    )
 
 
 @pytest.mark.vcr

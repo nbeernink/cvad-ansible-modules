@@ -19,6 +19,7 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from __future__ import absolute_import, division, print_function
+
 __metaclass__ = type
 
 DOCUMENTATION = r"""
@@ -78,58 +79,49 @@ msg:
 
 from ansible.module_utils.basic import AnsibleModule
 from ansible_collections.nbeernink.cvad.plugins.module_utils.client import CVADClient
-from ansible_collections.nbeernink.cvad.plugins.module_utils.base_argument_spec import base_argument_spec
+from ansible_collections.nbeernink.cvad.plugins.module_utils.base_argument_spec import (
+    base_argument_spec,
+)
 
 
 def run_module():
     module_args = base_argument_spec()
 
     module_args.update(
-        delivery_group=dict(
-            type='str',
-            required=True
-        ),
-        machine=dict(
-            type='str',
-            required=True
-        ),
-        state=dict(
-            type='str',
-            required=True,
-            choices=['absent', 'present']
-        )
+        delivery_group=dict(type="str", required=True),
+        machine=dict(type="str", required=True),
+        state=dict(type="str", required=True, choices=["absent", "present"]),
     )
 
-    module = AnsibleModule(
-        argument_spec=module_args,
-        supports_check_mode=True
-    )
+    module = AnsibleModule(argument_spec=module_args, supports_check_mode=True)
 
     try:
         cvad_client = CVADClient(**module.params)
         cvad_client.login()
 
         # variable re-assignment
-        group_name = module.params['delivery_group']
-        machine_name = module.params['machine']
-        state = module.params['state']
+        group_name = module.params["delivery_group"]
+        machine_name = module.params["machine"]
+        state = module.params["state"]
 
         # Getting ID's
         delivery_group_id = cvad_client.find_delivery_group_by_id(group_name)
 
         machine_id = cvad_client.find_machine_id(machine_name)
 
-        machine_catalog_id = cvad_client.find_machine_catalog_id_for_machine(machine_name)
+        machine_catalog_id = cvad_client.find_machine_catalog_id_for_machine(
+            machine_name
+        )
 
         # Get list of machines in delivery group
         machines = cvad_client.get(f"DeliveryGroups/{delivery_group_id}/Machines")
 
         # Check if machine is already in catalog
         machine_in_catalog = any(
-            machine['DnsName'] == machine_name for machine in machines
+            machine["DnsName"] == machine_name for machine in machines
         )
 
-        if state == 'absent' and machine_in_catalog:
+        if state == "absent" and machine_in_catalog:
             if not module.check_mode:
                 cvad_client.delete(
                     f"DeliveryGroups/{delivery_group_id}/Machines/{machine_id}"
@@ -140,16 +132,14 @@ def run_module():
                 msg = f"Would remove {machine_name} from {group_name}"
                 changed = True
 
-        elif state == 'present' and not machine_in_catalog:
+        elif state == "present" and not machine_in_catalog:
             if not module.check_mode:
                 cvad_client.post(
                     f"DeliveryGroups/{delivery_group_id}/Machines",
                     data={
                         "MachineCatalog": machine_catalog_id,
-                        "AssignMachinesToUsers": [
-                            {"Machine": machine_id}
-                        ]
-                    }
+                        "AssignMachinesToUsers": [{"Machine": machine_id}],
+                    },
                 )
                 msg = f"Added {machine_name} to {group_name}"
                 changed = True
@@ -167,5 +157,5 @@ def run_module():
         module.fail_json(msg=str(error))
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     run_module()

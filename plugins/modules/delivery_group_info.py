@@ -19,6 +19,7 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from __future__ import absolute_import, division, print_function
+
 __metaclass__ = type
 
 DOCUMENTATION = r"""
@@ -72,7 +73,9 @@ delivery_groups:
 
 from ansible.module_utils.basic import AnsibleModule
 from ansible_collections.nbeernink.cvad.plugins.module_utils.client import CVADClient
-from ansible_collections.nbeernink.cvad.plugins.module_utils.base_argument_spec import base_argument_spec
+from ansible_collections.nbeernink.cvad.plugins.module_utils.base_argument_spec import (
+    base_argument_spec,
+)
 
 
 def run_module():
@@ -80,32 +83,26 @@ def run_module():
 
     module_args.update(
         delivery_group=dict(
-            type='str',
+            type="str",
         ),
-        fields=dict(
-            type='list',
-            elements='str'
-        )
+        fields=dict(type="list", elements="str"),
     )
 
-    module = AnsibleModule(
-        argument_spec=module_args,
-        supports_check_mode=True
-    )
+    module = AnsibleModule(argument_spec=module_args, supports_check_mode=True)
 
     try:
         cvad_client = CVADClient(**module.params)
         cvad_client.login()
 
-        group_name = module.params['delivery_group']
+        group_name = module.params["delivery_group"]
 
         group_id = cvad_client.find_delivery_group_by_id(group_name)
 
         # Return field handling
-        return_fields = ''
-        if module.params['fields']:
-            delimiter = ','
-            return_fields = delimiter.join(module.params['fields'])
+        return_fields = ""
+        if module.params["fields"]:
+            delimiter = ","
+            return_fields = delimiter.join(module.params["fields"])
 
         if group_name:
             delivery_group_info = cvad_client.get(
@@ -122,5 +119,5 @@ def run_module():
         module.fail_json(msg=str(error))
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     run_module()

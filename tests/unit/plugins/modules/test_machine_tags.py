@@ -27,9 +27,8 @@ def test_machine_tags_add(
 
     assert not result.get("failed")
     assert result.get("changed")
-    assert (
-        f"attached tag(s) '{cvad_test_tag1}', '{cvad_test_tag2}'"
-        in result.get("msg", "")
+    assert f"attached tag(s) '{cvad_test_tag1}', '{cvad_test_tag2}'" in result.get(
+        "msg", ""
     )
 
 

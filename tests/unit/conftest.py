@@ -19,7 +19,9 @@ if collection_root not in sys.path:
     sys.path.insert(0, collection_root)
 
 try:
-    from ansible.utils.collection_loader._collection_finder import _AnsibleCollectionFinder
+    from ansible.utils.collection_loader._collection_finder import (
+        _AnsibleCollectionFinder,
+    )
 
     if not any(isinstance(f, _AnsibleCollectionFinder) for f in sys.meta_path):
         _finder = _AnsibleCollectionFinder(paths=[collection_root])
@@ -142,7 +144,9 @@ def scrub_response_tokens(response):
                 data["Token"] = "MOCKED_BEARER_TOKEN"
             if "Customers" in data and isinstance(data["Customers"], list):
                 for customer in data["Customers"]:
-                    if isinstance(customer, dict) and isinstance(customer.get("Sites"), list):
+                    if isinstance(customer, dict) and isinstance(
+                        customer.get("Sites"), list
+                    ):
                         for site in customer["Sites"]:
                             if isinstance(site, dict) and "Id" in site:
                                 site["Id"] = DUMMY_SITE_ID
@@ -154,7 +158,9 @@ def scrub_response_tokens(response):
             )
             for hdr_key in list(response.get("headers", {}).keys()):
                 if hdr_key.lower() == "content-length":
-                    response["headers"][hdr_key] = [str(len(serialized.encode("utf-8")))]
+                    response["headers"][hdr_key] = [
+                        str(len(serialized.encode("utf-8")))
+                    ]
     except Exception:
         pass
     return response
