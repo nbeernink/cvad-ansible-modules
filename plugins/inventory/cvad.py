@@ -25,7 +25,7 @@ DOCUMENTATION = """
     name: cvad
     short_description: Citrix Virtual Apps & Desktops inventory.
     description:
-        - Get inventory hosts from the CItrix Delivery Controller.
+        - Get inventory hosts from the Citrix Delivery Controller.
         - Uses a YAML configuration file ending with ``cvad.(yaml|yml)``.
     extends_documentation_fragment:
       - constructed
