@@ -43,7 +43,7 @@ options:
     required: true
   state:
     description:
-      - V(present) will add a machine from the given delivery group
+      - V(present) will add a machine to the given delivery group
       - V(absent) will remove a machine from the given delivery group
     choices: ['absent','present']
     type: str

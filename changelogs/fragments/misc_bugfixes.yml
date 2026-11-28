@@ -1,0 +1,5 @@
+---
+minor_changes:
+  - Module documentation improvements
+  - Interal search function rename
+  - Logic improvement in inventory script
