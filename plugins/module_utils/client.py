@@ -14,7 +14,16 @@ from ansible.module_utils.urls import Request
 
 
 class CVADClient:
-    """Initialize the CVADClient"""
+    """
+    REST API client for the Citrix Virtual Apps and Desktops (CVAD) management API.
+    Handles authentication (bearer token + site ID resolution), automatic pagination
+    via ContinuationToken, and rate-limit retries (HTTP 429).
+    Args:
+        username: Username used to obtain a bearer token.
+        password: Corresponding password.
+        ddc_server: Hostname of the Desktop Delivery Controller.
+        validate_certs: Whether to validate TLS certificates.
+    """
 
     def __init__(
         self,
@@ -24,6 +33,7 @@ class CVADClient:
         validate_certs,
         **kwargs,  # pylint: disable=unused-argument
     ):
+        """Initialize the CVADClient"""
         self.username = username
         self.password = password
         self.ddc_server = ddc_server
