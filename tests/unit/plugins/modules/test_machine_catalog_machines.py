@@ -25,9 +25,8 @@ def test_machine_catalog_machines_present(
 
     assert not result.get("failed")
     assert result.get("changed")
-    assert (
-        f"Added EXAMPLE\\TEST-VM1 to {cvad_test_machine_catalog}"
-        in result.get("msg", "")
+    assert f"Added EXAMPLE\\TEST-VM1 to {cvad_test_machine_catalog}" in result.get(
+        "msg", ""
     )
 
 
@@ -48,7 +47,6 @@ def test_machine_catalog_machines_absent(
 
     assert not result.get("failed")
     assert result.get("changed")
-    assert (
-        f"Removed EXAMPLE\\TEST-VM1 from {cvad_test_machine_catalog}"
-        in result.get("msg", "")
+    assert f"Removed EXAMPLE\\TEST-VM1 from {cvad_test_machine_catalog}" in result.get(
+        "msg", ""
     )

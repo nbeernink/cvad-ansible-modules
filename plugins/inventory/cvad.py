@@ -17,10 +17,11 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.#
 
-from __future__ import (absolute_import, division, print_function)
+from __future__ import absolute_import, division, print_function
+
 __metaclass__ = type
 
-DOCUMENTATION = '''
+DOCUMENTATION = """
     name: cvad
     short_description: Citrix Virtual Apps & Desktops inventory.
     description:
@@ -191,9 +192,9 @@ DOCUMENTATION = '''
               and nested SearchFilterGroups for arbitrary depth.
             type: list
             elements: dict
-'''
+"""
 
-EXAMPLES = '''
+EXAMPLES = """
   # my-example-ddc.cvad.yml
   plugin: nbeernink.cvad.cvad
   ddc_server: my-example-ddc.example.com
@@ -230,14 +231,14 @@ EXAMPLES = '''
           - Property: RegistrationState
             Operator: Contains
             Value: AgentError
-'''
+"""
 
 from ansible.errors import AnsibleParserError
 from ansible.plugins.inventory import (
     BaseInventoryPlugin,
     Cacheable,
     Constructable,
-    to_safe_group_name
+    to_safe_group_name,
 )
 from ansible_collections.nbeernink.cvad.plugins.module_utils.client import CVADClient
 
@@ -247,7 +248,7 @@ class InventoryModule(BaseInventoryPlugin, Cacheable, Constructable):
     Host inventory parser for ansible using Citrix Delivery Controller as source.
     """
 
-    NAME = 'nbeernink.cvad.cvad'
+    NAME = "nbeernink.cvad.cvad"
 
     def __init__(self):
 
@@ -264,10 +265,10 @@ class InventoryModule(BaseInventoryPlugin, Cacheable, Constructable):
         """
 
         if super().verify_file(path):
-            if path.endswith(('cvad.yaml', 'cvad.yml')):
+            if path.endswith(("cvad.yaml", "cvad.yml")):
                 return True
             self.display.vvv(
-                'Skipping due to inventory source not ending in right extension'
+                "Skipping due to inventory source not ending in right extension"
             )
         return False
 
@@ -281,54 +282,53 @@ class InventoryModule(BaseInventoryPlugin, Cacheable, Constructable):
         config = self._read_config_data(path)
         self._consume_options(config)
 
-        ddc_server = self.get_option('ddc_server')
-        password = self.get_option('password')
-        username = self.get_option('username')
-        validate_certs = self.get_option('validate_certs')
-        strict = self.get_option('strict')
-        group_prefix = self.get_option('group_prefix')
-        want_tags = self.get_option('want_tags')
-        machine_filter = self.get_option('machine_filter')
+        ddc_server = self.get_option("ddc_server")
+        password = self.get_option("password")
+        username = self.get_option("username")
+        validate_certs = self.get_option("validate_certs")
+        strict = self.get_option("strict")
+        group_prefix = self.get_option("group_prefix")
+        want_tags = self.get_option("want_tags")
+        machine_filter = self.get_option("machine_filter")
 
         try:
             cvad_client = CVADClient(
                 ddc_server=ddc_server,
                 username=username,
                 password=password,
-                validate_certs=validate_certs
+                validate_certs=validate_certs,
             )
             cvad_client.login()
 
             if machine_filter is not None:
-                all_machines = cvad_client.post(
-                    "Machines/$search",
-                    machine_filter
-                )
+                all_machines = cvad_client.post("Machines/$search", machine_filter)
             else:
-                all_machines = cvad_client.get('Machines')
+                all_machines = cvad_client.get("Machines")
 
             maintenance_group = f"{group_prefix}in_maintenancemode"
             self.inventory.add_group(maintenance_group)
 
             for machine in all_machines:
-                host_name = machine['DnsName'].lower()
+                host_name = machine["DnsName"].lower()
                 self.inventory.add_host(host_name)
 
-                if machine['InMaintenanceMode']:
+                if machine["InMaintenanceMode"]:
                     self.inventory.add_child(maintenance_group, host_name)
 
                 # value based groups
-                for group in ['PowerState', 'MachineType']:
+                for group in ["PowerState", "MachineType"]:
                     state = machine[group]
-                    group_name = to_safe_group_name(f"{group_prefix}{group}_{state}").lower()
+                    group_name = to_safe_group_name(
+                        f"{group_prefix}{group}_{state}"
+                    ).lower()
                     self.inventory.add_group(group_name)
                     self.inventory.add_child(group_name, host_name)
 
                 # nested group names
-                for group in ['DeliveryGroup', 'MachineCatalog']:
+                for group in ["DeliveryGroup", "MachineCatalog"]:
 
                     if machine.get(f"{group}"):
-                        group_name = machine.get(f"{group}", {}).get('Name')
+                        group_name = machine.get(f"{group}", {}).get("Name")
                         group_name = to_safe_group_name(
                             f"{group_prefix}{group}_{group_name}"
                         ).lower()
@@ -337,7 +337,7 @@ class InventoryModule(BaseInventoryPlugin, Cacheable, Constructable):
 
                 # tags
                 if want_tags:
-                    for tag_name in machine.get('Tags', []):
+                    for tag_name in machine.get("Tags", []):
                         tag_group = to_safe_group_name(
                             f"{group_prefix}tag_{tag_name}"
                         ).lower()
@@ -345,7 +345,7 @@ class InventoryModule(BaseInventoryPlugin, Cacheable, Constructable):
                         self.inventory.add_child(tag_group, host_name)
 
                 # keyed groups
-                keyed_groups_config = self.get_option('keyed_groups')
+                keyed_groups_config = self.get_option("keyed_groups")
 
                 if keyed_groups_config:
                     # FIXME: Probably not the best idea to directly map this
@@ -359,7 +359,7 @@ class InventoryModule(BaseInventoryPlugin, Cacheable, Constructable):
                         keys=keyed_groups_config,
                         variables=hostvars,
                         host=host_name,
-                        strict=strict
+                        strict=strict,
                     )
 
         except Exception as error:

@@ -19,6 +19,7 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from __future__ import absolute_import, division, print_function
+
 __metaclass__ = type
 
 DOCUMENTATION = r"""
@@ -74,65 +75,58 @@ machine_status:
 
 from ansible.module_utils.basic import AnsibleModule
 from ansible_collections.nbeernink.cvad.plugins.module_utils.client import CVADClient
-from ansible_collections.nbeernink.cvad.plugins.module_utils.base_argument_spec import base_argument_spec
+from ansible_collections.nbeernink.cvad.plugins.module_utils.base_argument_spec import (
+    base_argument_spec,
+)
 
 
 def run_module():
     module_args = base_argument_spec()
     module_args.update(
-        machine_name=dict(
-            type='str',
-            required=True,
-            aliases=['name', 'machine']
-        ),
+        machine_name=dict(type="str", required=True, aliases=["name", "machine"]),
         reason=dict(
-            type='str',
+            type="str",
             required=False,
         ),
         state=dict(
-            type='str',
-            default='off',
-            choices=['on', 'off'],
-        )
+            type="str",
+            default="off",
+            choices=["on", "off"],
+        ),
     )
 
-    module = AnsibleModule(
-        argument_spec=module_args,
-        supports_check_mode=True
-    )
+    module = AnsibleModule(argument_spec=module_args, supports_check_mode=True)
 
     try:
         cvad_client = CVADClient(**module.params)
         cvad_client.login()
 
-        machine_name = module.params['machine_name']
+        machine_name = module.params["machine_name"]
         machine_id = cvad_client.find_machine_id(machine_name)
-        reason = module.params['reason']
-        state = module.params['state']
+        reason = module.params["reason"]
+        state = module.params["state"]
 
         machine_info = cvad_client.get(f"Machines/{machine_id}")
 
-        if machine_info['InMaintenanceMode'] and state == 'off':
+        if machine_info["InMaintenanceMode"] and state == "off":
             if not module.check_mode:
                 cvad_client.patch(
-                    f"Machines/{machine_id}",
-                    data={'InMaintenanceMode': 'False'}
+                    f"Machines/{machine_id}", data={"InMaintenanceMode": "False"}
                 )
             msg = f"Machine '{machine_name}' exited maintenance mode."
             changed = True
 
-        elif state == 'on' and not machine_info['InMaintenanceMode']:
+        elif state == "on" and not machine_info["InMaintenanceMode"]:
 
-            payload = {'InMaintenanceMode': 'true'}
+            payload = {"InMaintenanceMode": "true"}
 
             if reason:
-                payload['Metadata'] = [{'Name': 'MaintenanceModeMessage', 'Value': reason}]
+                payload["Metadata"] = [
+                    {"Name": "MaintenanceModeMessage", "Value": reason}
+                ]
 
             if not module.check_mode:
-                cvad_client.patch(
-                    f"Machines/{machine_id}",
-                    data=payload
-                )
+                cvad_client.patch(f"Machines/{machine_id}", data=payload)
             msg = f"Machine '{machine_name}' entered maintenance mode."
             changed = True
 
@@ -146,5 +140,5 @@ def run_module():
         module.fail_json(msg=str(error))
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     run_module()

@@ -19,6 +19,7 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from __future__ import absolute_import, division, print_function
+
 __metaclass__ = type
 
 DOCUMENTATION = r"""
@@ -60,28 +61,27 @@ machine_info:
 
 from ansible.module_utils.basic import AnsibleModule
 from ansible_collections.nbeernink.cvad.plugins.module_utils.client import CVADClient
-from ansible_collections.nbeernink.cvad.plugins.module_utils.base_argument_spec import base_argument_spec
+from ansible_collections.nbeernink.cvad.plugins.module_utils.base_argument_spec import (
+    base_argument_spec,
+)
 
 
 def run_module():
     module_args = base_argument_spec()
     module_args.update(
         machine_name=dict(
-            type='str',
+            type="str",
             required=True,
         )
     )
 
-    module = AnsibleModule(
-        argument_spec=module_args,
-        supports_check_mode=True
-    )
+    module = AnsibleModule(argument_spec=module_args, supports_check_mode=True)
 
     try:
         cvad_client = CVADClient(**module.params)
         cvad_client.login()
 
-        machine_name = module.params['machine_name']
+        machine_name = module.params["machine_name"]
 
         machine_id = cvad_client.find_machine_id(machine_name)
 
@@ -93,5 +93,5 @@ def run_module():
         module.fail_json(msg=str(error))
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     run_module()

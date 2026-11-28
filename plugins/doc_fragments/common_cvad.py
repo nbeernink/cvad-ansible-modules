@@ -1,6 +1,6 @@
 class ModuleDocFragment(object):
     # Common Citrix options
-    DOCUMENTATION = r'''
+    DOCUMENTATION = r"""
     options:
       ddc_server:
         description:
@@ -23,4 +23,4 @@ class ModuleDocFragment(object):
         type: bool
         required: false
         default: true
-    '''
+    """

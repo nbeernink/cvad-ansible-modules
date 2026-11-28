@@ -28,9 +28,8 @@ def test_delivery_group_machines_present(
 
     assert not result.get("failed")
     assert result.get("changed")
-    assert (
-        f"Added {cvad_test_machine1} to {cvad_test_delivery_group}"
-        in result.get("msg", "")
+    assert f"Added {cvad_test_machine1} to {cvad_test_delivery_group}" in result.get(
+        "msg", ""
     )
 
 

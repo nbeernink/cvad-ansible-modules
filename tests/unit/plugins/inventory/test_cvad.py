@@ -12,8 +12,9 @@ from ansible.plugins.loader import inventory_loader
 
 def test_verify_file():
     plugin = inventory_loader.get("nbeernink.cvad.cvad")
-    with tempfile.NamedTemporaryFile("w+", suffix="cvad.yml") as tf_valid, \
-         tempfile.NamedTemporaryFile("w+", suffix="hosts.ini") as tf_invalid:
+    with tempfile.NamedTemporaryFile(
+        "w+", suffix="cvad.yml"
+    ) as tf_valid, tempfile.NamedTemporaryFile("w+", suffix="hosts.ini") as tf_invalid:
         assert plugin.verify_file(tf_valid.name)
         assert not plugin.verify_file(tf_invalid.name)
 

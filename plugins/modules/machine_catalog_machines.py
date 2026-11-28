@@ -19,6 +19,7 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from __future__ import absolute_import, division, print_function
+
 __metaclass__ = type
 
 DOCUMENTATION = r"""
@@ -78,41 +79,30 @@ msg:
 
 from ansible.module_utils.basic import AnsibleModule
 from ansible_collections.nbeernink.cvad.plugins.module_utils.client import CVADClient
-from ansible_collections.nbeernink.cvad.plugins.module_utils.base_argument_spec import base_argument_spec
+from ansible_collections.nbeernink.cvad.plugins.module_utils.base_argument_spec import (
+    base_argument_spec,
+)
 
 
 def run_module():
     module_args = base_argument_spec()
 
     module_args.update(
-        machine_catalog=dict(
-            type='str',
-            required=True
-        ),
-        machine_name=dict(
-            type='str',
-            required=True
-        ),
-        state=dict(
-            type='str',
-            required=True,
-            choices=['absent', 'present']
-        )
+        machine_catalog=dict(type="str", required=True),
+        machine_name=dict(type="str", required=True),
+        state=dict(type="str", required=True, choices=["absent", "present"]),
     )
 
-    module = AnsibleModule(
-        argument_spec=module_args,
-        supports_check_mode=True
-    )
+    module = AnsibleModule(argument_spec=module_args, supports_check_mode=True)
 
     try:
         cvad_client = CVADClient(**module.params)
         cvad_client.login()
 
         # variable re-assignment
-        catalog_name = module.params['machine_catalog']
-        machine_name = module.params['machine_name']
-        state = module.params['state']
+        catalog_name = module.params["machine_catalog"]
+        machine_name = module.params["machine_name"]
+        state = module.params["state"]
 
         # Getting Catalog ID
         catalog_id = cvad_client.find_machine_catalog_by_id(catalog_name)
@@ -126,12 +116,12 @@ def run_module():
         machine_id = None
 
         for machine in machines:
-            if machine.get('Name', '').lower() == machine_name.lower():
+            if machine.get("Name", "").lower() == machine_name.lower():
                 machine_in_catalog = True
-                machine_id = machine.get('Id')
+                machine_id = machine.get("Id")
                 break
 
-        if state == 'absent' and machine_in_catalog:
+        if state == "absent" and machine_in_catalog:
             if not module.check_mode:
                 cvad_client.delete(
                     f"MachineCatalogs/{catalog_id}/Machines/{machine_id}"
@@ -142,13 +132,11 @@ def run_module():
                 msg = f"Would remove {machine_name} from {catalog_name}"
                 changed = True
 
-        elif state == 'present' and not machine_in_catalog:
+        elif state == "present" and not machine_in_catalog:
             if not module.check_mode:
                 cvad_client.post(
                     f"MachineCatalogs/{catalog_id}/Machines",
-                    data={
-                        "MachineName": machine_name
-                    }
+                    data={"MachineName": machine_name},
                 )
                 msg = f"Added {machine_name} to {catalog_name}"
                 changed = True
@@ -166,5 +154,5 @@ def run_module():
         module.fail_json(msg=str(error))
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     run_module()

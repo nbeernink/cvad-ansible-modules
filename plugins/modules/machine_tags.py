@@ -18,6 +18,7 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 from __future__ import absolute_import, division, print_function
+
 __metaclass__ = type
 
 DOCUMENTATION = r"""
@@ -109,29 +110,22 @@ msg:
 
 from ansible.module_utils.basic import AnsibleModule
 from ansible_collections.nbeernink.cvad.plugins.module_utils.client import CVADClient
-from ansible_collections.nbeernink.cvad.plugins.module_utils.base_argument_spec import base_argument_spec
+from ansible_collections.nbeernink.cvad.plugins.module_utils.base_argument_spec import (
+    base_argument_spec,
+)
 
 
 def run_module():
     module_args = base_argument_spec()
     module_args.update(
         machine_name=dict(
-            type='str',
+            type="str",
             required=True,
         ),
-        tags=dict(
-            type='list',
-            elements='str',
-            required=False,
-            default=None
-        ),
-        state=dict(
-            type='str',
-            default='present',
-            choices=['absent', 'present']
-        ),
+        tags=dict(type="list", elements="str", required=False, default=None),
+        state=dict(type="str", default="present", choices=["absent", "present"]),
         remove_extra_tags=dict(
-            type='bool',
+            type="bool",
             default=False,
         ),
     )
@@ -139,55 +133,52 @@ def run_module():
     module = AnsibleModule(
         argument_spec=module_args,
         supports_check_mode=True,
-        required_if=[
-            ('state', 'present', ['tags'])
-        ]
+        required_if=[("state", "present", ["tags"])],
     )
 
     try:
         cvad_client = CVADClient(**module.params)
         cvad_client.login()
 
-        machine_name = module.params['machine_name']
-        tags = module.params['tags'] or []
-        state = module.params['state']
-        remove_extra_tags = module.params['remove_extra_tags']
+        machine_name = module.params["machine_name"]
+        tags = module.params["tags"] or []
+        state = module.params["state"]
+        remove_extra_tags = module.params["remove_extra_tags"]
 
         machine_id = cvad_client.find_machine_id(machine_name)
 
-        all_site_tags = cvad_client.get('Tags?fields=Name,Id')
-        site_tags_by_name = {tag['Name']: tag for tag in all_site_tags}
+        all_site_tags = cvad_client.get("Tags?fields=Name,Id")
+        site_tags_by_name = {tag["Name"]: tag for tag in all_site_tags}
 
         # Match requested tags by name with tags available in the site (case-sensitive)
         desired_tags = []
         for tag_name in tags:
             tag = site_tags_by_name.get(tag_name)
             if not tag:
-                raise AssertionError(f"Tag '{tag_name}' does not exist on the CVAD site")
+                raise AssertionError(
+                    f"Tag '{tag_name}' does not exist on the CVAD site"
+                )
             desired_tags.append(tag)
 
         current_tags = cvad_client.get(f"Machines/{machine_id}/Tags")
-        current_tag_ids = {t['Id'] for t in current_tags}
-        desired_tag_ids = {t['Id'] for t in desired_tags}
+        current_tag_ids = {t["Id"] for t in current_tags}
+        desired_tag_ids = {t["Id"] for t in desired_tags}
 
         tags_to_add = []
         tags_to_remove = []
 
-        if state == 'present':
+        if state == "present":
             tags_to_add = [
-                tag for tag in desired_tags
-                if tag['Id'] not in current_tag_ids
+                tag for tag in desired_tags if tag["Id"] not in current_tag_ids
             ]
             if remove_extra_tags:
                 tags_to_remove = [
-                    tag for tag in current_tags
-                    if tag['Id'] not in desired_tag_ids
+                    tag for tag in current_tags if tag["Id"] not in desired_tag_ids
                 ]
-        elif state == 'absent':
+        elif state == "absent":
             if tags:
                 tags_to_remove = [
-                    tag for tag in desired_tags
-                    if tag['Id'] in current_tag_ids
+                    tag for tag in desired_tags if tag["Id"] in current_tag_ids
                 ]
             else:
                 tags_to_remove = list(current_tags)
@@ -195,7 +186,7 @@ def run_module():
         if not tags_to_add and not tags_to_remove:
             module.exit_json(
                 changed=False,
-                msg=f"Tags on machine '{machine_name}' are already in the desired state"
+                msg=f"Tags on machine '{machine_name}' are already in the desired state",
             )
 
         if not module.check_mode:
@@ -223,5 +214,5 @@ def run_module():
         module.fail_json(msg=str(error))
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     run_module()
