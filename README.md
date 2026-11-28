@@ -3,7 +3,7 @@
 [![CI](https://github.com/nbeernink/cvad-ansible-modules/actions/workflows/ansible-test.yml/badge.svg)](https://github.com/nbeernink/cvad-ansible-modules/actions/workflows/ansible-test.yml)
 [![CodeQL](https://github.com/nbeernink/cvad-ansible-modules/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/nbeernink/cvad-ansible-modules/actions/workflows/github-code-scanning/codeql)
 
-An Ansible collection for managing the lifecycle of machines in [Citrix Virtual Apps and Desktops (CVAD)](https://developer-docs.citrix.com/en-us/citrix-virtual-apps-desktops/citrix-cvad-rest-apis/overview) environments — specifically tailored for organizations **not using Machine Creation Services (MCS)**.
+An Ansible collection for managing machines in [Citrix Virtual Apps and Desktops (CVAD)](https://developer-docs.citrix.com/en-us/citrix-virtual-apps-desktops/citrix-cvad-rest-apis/overview) environments.
 
 ---
 
@@ -14,24 +14,9 @@ Citrix provides **Machine Creation Services (MCS)** as a way to provision and ma
 In these non-MCS environments, Citrix's first-party tooling (such as the [Terraform provider](https://github.com/citrix/terraform-provider-citrix)) may not fully cover operational needs like:
 
 - Registering physical machines into Machine Catalogs and Delivery Groups
-- Putting machines in/out of maintenance mode during patch cycles
+- Powering on and putting machines in/out of maintenance mode during patch cycles
 - Orchestrating lifecycle events in a specific order (e.g., prepare for maintenance → patch → end maintenance)
 - Building dynamic inventory from the Desktop Delivery Controller environment
-
-This collection fills that gap by providing **idiomatic Ansible modules** that wrap the Citrix CVAD REST API (via CVADClient), allowing you to manage machine lifecycle operations with full Ansible orchestration capabilities.
-
----
-
-## Why Ansible and not Terraform?
-
-Citrix provides a [Terraform provider](https://github.com/citrix/terraform-provider-citrix), but Terraform's declarative model makes it difficult to orchestrate operations **in a specific order** — for example:
-
-1. Query machines that need patching (ie. from Red Hat Satellite)
-2. Place each machine in maintenance mode
-3. Run patch tasks on the machine
-4. Remove maintenance mode once patching is complete
-
-Ansible's playbook model helps with these kinds of operational workflows.
 
 ---
 
@@ -86,7 +71,7 @@ This would produce groups like:
 
 #### Machine filtering
 
-You can filter out unwanted machines by applying a `machine_filter`. Some examples:
+You can populate your dynamic inventory with machines that match a certain criteria via `machine_filter`. Some examples:
 
 ```yaml
 # inventory.cvad.yml
@@ -134,10 +119,6 @@ Look at the plugin's docs to see which filter options are supported:
 ```
 ansible-doc -t inventory nbeernink.cvad.cvad
 ```
-
-### CVADClient (Module Utility)
-
-The collection also includes a shared REST API helper (`CVADClient`) that handles authentication, request management, and error handling — making it easy to develop new modules without repeating boilerplate code.
 
 ---
 
@@ -229,6 +210,25 @@ Example usage:
           - j.doe@example.org
         state: present
 ```
+
+---
+
+## Why Ansible and not Terraform?
+
+Citrix provides a [Terraform provider](https://github.com/citrix/terraform-provider-citrix), but Terraform's declarative model makes it difficult to orchestrate operations **in a specific order** - for example:
+
+1. Query machines that need patching (ie. from Red Hat Satellite)
+2. Place each machine in maintenance mode
+3. Run patch tasks on the machine
+4. Remove maintenance mode once patching is complete
+
+Ansible's playbook model helps with these kinds of operational workflows.
+
+This collection fills that gap by providing **idiomatic Ansible modules** that wrap the Citrix CVAD REST API (via CVADClient), allowing you to manage machines with Ansible orchestration capabilities.
+
+### CVADClient (Module Utility)
+
+The collection includes a shared REST API helper (`CVADClient`) which handles authentication, request management, and error handling - making it easy to develop new modules without repeating boilerplate code.
 
 ---
 
