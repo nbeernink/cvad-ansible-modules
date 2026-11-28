@@ -93,7 +93,6 @@ def run_module():
         cvad_client = CVADClient(**module.params)
 
         catalog_name = module.params["machine_catalog"]
-        catalog_id = cvad_client.find_machine_catalog_by_id(catalog_name)
 
         # Return field handling
         return_fields = ""
@@ -102,6 +101,7 @@ def run_module():
             return_fields = delimiter.join(module.params["fields"])
 
         if catalog_name:
+            catalog_id = cvad_client.find_machine_catalog_id(catalog_name)
             machine_catalog_info = cvad_client.get(
                 f"MachineCatalogs/{catalog_id}?fields={return_fields}"
             )

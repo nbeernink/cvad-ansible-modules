@@ -95,8 +95,6 @@ def run_module():
 
         group_name = module.params["delivery_group"]
 
-        group_id = cvad_client.find_delivery_group_by_id(group_name)
-
         # Return field handling
         return_fields = ""
         if module.params["fields"]:
@@ -104,6 +102,7 @@ def run_module():
             return_fields = delimiter.join(module.params["fields"])
 
         if group_name:
+            group_id = cvad_client.find_delivery_group_id(group_name)
             delivery_group_info = cvad_client.get(
                 f"DeliveryGroups/{group_id}?fields={return_fields}"
             )

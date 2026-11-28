@@ -285,13 +285,13 @@ class CVADClient:
 
         return value
 
-    def find_delivery_group_by_id(self, group_name) -> str:
+    def find_delivery_group_id(self, group_name) -> str:
         """Search delivery group and return the id"""
         return self._find_entity_field_by_name(
             endpoint="DeliveryGroups", name=group_name, fields="Id"
         )
 
-    def find_machine_catalog_by_id(self, catalog_name) -> str:
+    def find_machine_catalog_id(self, catalog_name) -> str:
         """Search delivery group and return the id"""
         return self._find_entity_field_by_name(
             endpoint="MachineCatalogs", name=catalog_name, fields="Id"

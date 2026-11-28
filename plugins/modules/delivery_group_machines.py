@@ -104,7 +104,7 @@ def run_module():
         state = module.params["state"]
 
         # Getting ID's
-        delivery_group_id = cvad_client.find_delivery_group_by_id(group_name)
+        delivery_group_id = cvad_client.find_delivery_group_id(group_name)
 
         machine_id = cvad_client.find_machine_id(machine_name)
 
