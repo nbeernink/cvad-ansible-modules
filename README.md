@@ -31,7 +31,7 @@ In these non-MCS environments, Citrix's first-party tooling (such as the [Terraf
 | `machine_catalog_info` | Retrieve information about a Machine Catalog |
 | `machine_catalog_machines` | Add or remove machines from a Machine Catalog |
 | `machine_info` | Retrieve information about a specific machine |
-| `machine_maintenancemode` | Enable or disable maintenance mode for a machine |
+| `machine_maintenance_mode` | Enable or disable maintenance mode for a machine |
 | `machine_tags` | Attach or detach tags to a machine |
 | `machine_user_assignment` | Assign or Unassign a machine to a user |
 
@@ -138,12 +138,12 @@ ansible-galaxy collection install nbeernink.cvad
 
 ```yaml
 - name: Place machine in maintenance mode
-  nbeernink.cvad.machine_maintenancemode:
+  nbeernink.cvad.machine_maintenance_mode:
     ddc_server: my-ddc.example.com
     username: admin
     password: "{{ vault_password }}"
     machine_name: hostname.example.com
-    state: on
+    enable_maintenance_mode: true
 ```
 
 ### Register a physical machine into a Machine Catalog

@@ -30,6 +30,10 @@ short_description: Manage the maintenance mode for a machine
 description:
   - This module can be used to manage maintenance mode for a machine
 extends_documentation_fragment: nbeernink.cvad.common_cvad
+deprecated:
+  removed_in: "1.0.0"
+  why: Renamed to machine_maintenance_mode with improved parameter naming.
+  alternative: Use nbeernink.cvad.machine_maintenance_mode instead.
 options:
   machine_name:
     description:
@@ -96,6 +100,10 @@ def run_module():
     )
 
     module = AnsibleModule(argument_spec=module_args, supports_check_mode=True)
+    module.warn(
+        "The 'machine_maintenancemode' module is deprecated. "
+        "Use 'nbeernink.cvad.machine_maintenance_mode' instead."
+    )
 
     try:
         cvad_client = CVADClient(**module.params)
