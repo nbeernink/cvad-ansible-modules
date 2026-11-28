@@ -105,7 +105,7 @@ def run_module():
         state = module.params["state"]
 
         # Getting Catalog ID
-        catalog_id = cvad_client.find_machine_catalog_by_id(catalog_name)
+        catalog_id = cvad_client.find_machine_catalog_id(catalog_name)
 
         # Get list of machines in machine catalog
         machines = cvad_client.get(f"MachineCatalogs/{catalog_id}/Machines")
