@@ -48,6 +48,7 @@ tests/
         │   ├── test_machine_catalog_info.py
         │   ├── test_machine_catalog_machines.py
         │   ├── test_machine_info.py
+        │   ├── test_machine_maintenance_mode.py
         │   ├── test_machine_maintenancemode.py
         │   ├── test_machine_tags.py
         │   └── test_machine_user_assignment.py
@@ -108,7 +109,7 @@ Tests read target entity names from environment variables with canonical mock de
 | Environment Variable | Default (Mock Value) | Used By |
 | :--- | :--- | :--- |
 | `CVAD_TEST_DELIVERY_GROUP` | `test-group1` | `delivery_group_info`, `delivery_group_machines`, `inventory/cvad` |
-| `CVAD_TEST_MACHINE1` | `test-vm1.example.org` | `delivery_group_machines`, `machine_info`, `machine_maintenancemode`, `machine_tags`, `machine_user_assignment`, `inventory/cvad` |
+| `CVAD_TEST_MACHINE1` | `test-vm1.example.org` | `delivery_group_machines`, `machine_info`, `machine_maintenance_mode`, `machine_tags`, `machine_user_assignment`, `inventory/cvad` |
 | `CVAD_TEST_MACHINE2` | `test-vm2.example.org` | `inventory/cvad` |
 | `CVAD_TEST_MACHINE_CATALOG` | `test-catalog1` | `machine_catalog_machines`, `inventory/cvad` |
 | `CVAD_TEST_TAG1` | `AnsibleTestTag1` | `machine_tags`, `inventory/cvad` |
