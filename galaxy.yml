@@ -21,6 +21,7 @@ dependencies: {}
 build_ignore:
  - .gitignore
  - .github
+ - .pytest_cache
  - .tox
  - .venv
  - changelogs/.plugin-cache.yaml
