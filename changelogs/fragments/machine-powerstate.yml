@@ -1,0 +1,3 @@
+---
+minor_changes:
+  - Added `machine_powerstate` module - Allows managing powerstate for machines that support it.

@@ -32,6 +32,7 @@ In these non-MCS environments, Citrix's first-party tooling (such as the [Terraf
 | `machine_catalog_machines` | Add or remove machines from a Machine Catalog |
 | `machine_info` | Retrieve information about a specific machine |
 | `machine_maintenance_mode` | Enable or disable maintenance mode for a machine |
+| `machine_powerstate` | Start, shut down, suspend, or reboot a machine |
 | `machine_tags` | Attach or detach tags to a machine |
 | `machine_user_assignment` | Assign or Unassign a machine to a user |
 
@@ -172,6 +173,20 @@ ansible-galaxy collection install nbeernink.cvad
     state: present
 ```
 
+### Manage a machine's power state
+
+```yaml
+- name: Shut down a Citrix machine and wait for it to power off
+  nbeernink.cvad.machine_powerstate:
+    ddc_server: my-ddc.example.com
+    username: admin
+    password: "{{ vault_password }}"
+    machine_name: my-machine.example.org
+    state: shutdown
+    force: false
+    timeout: 600
+```
+
 # Using module defaults groups
 
 This collection supports using [module defaults groups](https://docs.ansible.com/ansible/latest/user_guide/playbooks_module_defaults.html#module-defaults-groups) to reduce repeated module parameters in playbooks.
@@ -235,7 +250,7 @@ The collection includes a shared REST API helper (`CVADClient`) which handles au
 ## Roadmap
 
 - [x] Assign/remove users for a given machine
-- [ ] Control machine power state
+- [x] Control machine power state
 - [ ] Create new Delivery Groups and Machine Catalogs
 - [x] Add/remove machines from a Machine Catalog
 - [x] Add/remove machines from a Delivery Group
