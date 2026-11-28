@@ -8,6 +8,7 @@ action_groups:
     - machine_info
     - machine_maintenance_mode
     - machine_maintenancemode
+    - machine_powerstate
     - machine_tags
     - machine_user_assignment
 requires_ansible: '>=2.16.14'
