@@ -49,7 +49,6 @@ EXAMPLES = r"""
     ddc_server: my-ddc.example.com
     username: admin
     password: hunter2
-    machine_name: hostname.example.com
     machine_catalog: my_machine_catalog
   register: machine_catalog_info
 

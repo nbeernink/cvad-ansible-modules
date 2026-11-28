@@ -33,7 +33,7 @@ extends_documentation_fragment: nbeernink.cvad.common_cvad
 options:
   delivery_group:
     description:
-      - The name of the catalog to get info for
+      - The name of the delivery group to get info for
     type: str
     required: false
   fields:
