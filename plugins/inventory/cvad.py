@@ -307,6 +307,9 @@ class InventoryModule(BaseInventoryPlugin, Cacheable, Constructable):
             maintenance_group = f"{group_prefix}in_maintenancemode"
             self.inventory.add_group(maintenance_group)
 
+            # keyed groups
+            keyed_groups_config = self.get_option("keyed_groups")
+
             for machine in all_machines:
                 host_name = machine["DnsName"].lower()
                 self.inventory.add_host(host_name)
@@ -342,9 +345,6 @@ class InventoryModule(BaseInventoryPlugin, Cacheable, Constructable):
                         ).lower()
                         self.inventory.add_group(tag_group)
                         self.inventory.add_child(tag_group, host_name)
-
-                # keyed groups
-                keyed_groups_config = self.get_option("keyed_groups")
 
                 if keyed_groups_config:
                     # FIXME: Probably not the best idea to directly map this
