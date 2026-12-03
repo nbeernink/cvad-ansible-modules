@@ -1,3 +1,0 @@
----
-trivial:
-  - Remove redundant login calls in modules, the client now always logs in

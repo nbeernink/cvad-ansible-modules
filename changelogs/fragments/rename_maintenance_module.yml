@@ -1,6 +1,0 @@
----
-deprecated_features:
-  - |-
-    machine_maintenancemode - module will be deprecated in favor of `machine_maintenance_mode`
-    It has more explicit parameter naming (``enable_maintenance_mode`` over ``state``) and no longer
-    sends actual booleans in the payload instead of string true/false

@@ -4,6 +4,32 @@ nbeernink.cvad Release Notes
 
 .. contents:: Topics
 
+v0.0.15
+=======
+
+Minor Changes
+-------------
+
+- Added AI-assisted unit-testing
+- Added `machine_powerstate` module - Allows managing powerstate for machines that support it.
+- Interal search function rename
+- Logic improvement in inventory script
+- Module documentation improvements
+- Remove induced sleep, no longer needed since client handles rate limiting
+
+Deprecated Features
+-------------------
+
+- machine_maintenancemode - module will be deprecated in favor of `machine_maintenance_mode`
+  It has more explicit parameter naming (``enable_maintenance_mode`` over ``state``) and no longer
+  sends actual booleans in the payload instead of string true/false
+
+Bugfixes
+--------
+
+- Improve request handling by not trying to parse empty body on HTTP 204 response
+- Prevent double slashes in request handling
+
 v0.0.14
 =======
 
