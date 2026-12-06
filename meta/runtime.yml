@@ -15,7 +15,6 @@ requires_ansible: '>=2.16.14'
 plugin_routing:
   modules:
     machine_maintenancemode:
-      redirect: nbeernink.cvad.machine_maintenance_mode
       deprecation:
         removal_version: "1.0.0"
-        warning_text: Use nbeernink.cvad.machine_maintenance_mode instead.
+        warning_text: Use M(nbeernink.cvad.machine_maintenance_mode) instead.
