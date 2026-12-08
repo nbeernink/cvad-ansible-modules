@@ -36,11 +36,12 @@ options:
       - The name of the delivery group to add the machine to
     type: str
     required: true
-  machine:
+  machine_name:
     description:
       - The name of the machine to add or remove
     type: str
     required: true
+    aliases: ['machine']
   state:
     description:
       - V(present) will add a machine to the given delivery group
@@ -56,7 +57,7 @@ EXAMPLES = r"""
     ddc_server: my-ddc.example.com
     username: admin
     password: hunter2
-    machine: hostname.example.com
+    machine_name: hostname.example.com
     delivery_group: my_awesome_group
     state: present
 
@@ -65,7 +66,7 @@ EXAMPLES = r"""
     ddc_server: my-ddc.example.com
     username: admin
     password: hunter2
-    machine: hostname.example.com
+    machine_name: hostname.example.com
     delivery_group: my_awesome_group
     state: absent
 """
@@ -89,7 +90,7 @@ def run_module():
 
     module_args.update(
         delivery_group=dict(type="str", required=True),
-        machine=dict(type="str", required=True),
+        machine_name=dict(type="str", required=True, aliases=["machine"]),
         state=dict(type="str", required=True, choices=["absent", "present"]),
     )
 
@@ -100,7 +101,7 @@ def run_module():
 
         # variable re-assignment
         group_name = module.params["delivery_group"]
-        machine_name = module.params["machine"]
+        machine_name = module.params["machine_name"]
         state = module.params["state"]
 
         # Getting ID's
