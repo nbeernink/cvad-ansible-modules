@@ -462,6 +462,58 @@ class CVADClient:
             f"{path_detail}{error_detail}"
         )
 
+    # Machine User Helper methods
+    def find_user(self, user_name: str) -> dict:
+        """Search the Identity API for a user and return the matched user object."""
+        encoded_user = quote(user_name, safe="")
+        results = self.get(
+            f"Identity/Users?startsWith={encoded_user}&recursive=true&userType=User&propertiesToRetrieve=1070759&limit=100"
+        )
+
+        for item in results:
+            if self.matches_user(user_name, item):
+                return item
+
+        raise AssertionError(f"User '{user_name}' could not be found")
+
+    _USER_MATCH_FIELDS = (
+        "SamName",
+        "PrincipalName",
+        "SamAccountName",
+        "Sid",
+        "UserIdentity",
+        "DisplayName",
+        "Name",
+    )
+
+    @classmethod
+    def matches_user(cls, target_user: str, user_obj: dict) -> bool:
+        """Return True if target_user matches any identity field on user_obj."""
+        target = target_user.strip().lower()
+        if not target:
+            return False
+
+        if any(
+            (user_obj.get(field) or "").strip().lower() == target
+            for field in cls._USER_MATCH_FIELDS
+        ):
+            return True
+
+        # allow partial matches when no \\ or @ in target user name
+        if "\\" not in target and "@" not in target:
+            sam_name = (user_obj.get("SamName") or "").strip().lower()
+            upn = (user_obj.get("PrincipalName") or "").strip().lower()
+            return ("\\" in sam_name and sam_name.split("\\", 1)[1] == target) or (
+                "@" in upn and upn.split("@", 1)[0] == target
+            )
+
+        return False
+
+    @staticmethod
+    def format_user_label(user_obj: dict, fallback: str) -> str:
+        """Return PrincipalName if available, otherwise fall back to the input identifier."""
+        return user_obj.get("PrincipalName") or fallback
+
     # CRUD operations
     def get(self, endpoint):
         """Perform a GET request"""
@@ -482,51 +534,3 @@ class CVADClient:
     def delete(self, endpoint):
         """Perform a DELETE request"""
         return self._request("DELETE", endpoint)
-
-    # Machine User Helper methods
-    @staticmethod
-    def matches_user(target_user, existing_user_obj) -> bool:
-        """
-        Check if target_user string matches an existing user object or string representation.
-        """
-        target = target_user.strip().lower()
-        if not target:
-            return False
-
-        if isinstance(existing_user_obj, str):
-            return existing_user_obj.strip().lower() == target
-
-        if isinstance(existing_user_obj, dict):
-            candidates = {
-                (existing_user_obj.get("SamName") or "").strip().lower(),
-                (existing_user_obj.get("PrincipalName") or "").strip().lower(),
-                (existing_user_obj.get("SamAccountName") or "").strip().lower(),
-                (existing_user_obj.get("Sid") or "").strip().lower(),
-                (existing_user_obj.get("DisplayName") or "").strip().lower(),
-                (existing_user_obj.get("Name") or "").strip().lower(),
-            }
-            candidates.discard("")
-            return target in candidates
-
-        return False
-
-    @staticmethod
-    def get_user_identity_string(user_obj) -> str:
-        """
-        Get the best canonical string representation for an assigned user object.
-        """
-        if isinstance(user_obj, str):
-            return user_obj
-        if isinstance(user_obj, dict):
-            for key in (
-                "SamName",
-                "PrincipalName",
-                "Sid",
-                "SamAccountName",
-                "DisplayName",
-                "Name",
-            ):
-                val = user_obj.get(key)
-                if val and isinstance(val, str) and val.strip():
-                    return val.strip()
-        return str(user_obj)
