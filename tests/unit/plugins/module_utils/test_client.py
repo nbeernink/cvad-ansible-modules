@@ -47,17 +47,32 @@ def test_matches_user():
     assert CVADClient.matches_user(
         "alice@corp.com", {"PrincipalName": "ALICE@CORP.COM"}
     )
-    assert CVADClient.matches_user("alice", "ALICE")
+    assert CVADClient.matches_user("DOMAIN\\alice", {"UserIdentity": "DOMAIN\\alice"})
     assert not CVADClient.matches_user("bob", {"SamName": "DOMAIN\\alice"})
+    assert not CVADClient.matches_user("   ", {"SamName": "DOMAIN\\alice"})
 
 
-def test_get_user_identity_string():
-    assert (
-        CVADClient.get_user_identity_string({"SamName": "DOMAIN\\alice"})
-        == "DOMAIN\\alice"
-    )
-    assert (
-        CVADClient.get_user_identity_string({"DisplayName": "Alice Smith"})
-        == "Alice Smith"
-    )
-    assert CVADClient.get_user_identity_string("plain_username") == "plain_username"
+def test_find_user(monkeypatch):
+    client = CVADClient.__new__(CVADClient)
+
+    def _fake_get_prefix_only(_endpoint):
+        return [{"SamName": "CORP\\alice2", "Sid": "S-1-5-21-0-0-0-2"}]
+
+    monkeypatch.setattr(client, "get", _fake_get_prefix_only)
+    with pytest.raises(AssertionError, match=r"CORP\\alice"):
+        client.find_user("CORP\\alice")
+
+    alice = {
+        "SamName": "CORP\\alice",
+        "PrincipalName": "alice@corp.example.org",
+        "Sid": "S-1-5-21-0-0-0-1",
+    }
+
+    def _fake_get_match(_endpoint):
+        return [
+            {"SamName": "CORP\\alice2", "Sid": "S-1-5-21-0-0-0-2"},
+            alice,
+        ]
+
+    monkeypatch.setattr(client, "get", _fake_get_match)
+    assert client.find_user("CORP\\alice") == alice

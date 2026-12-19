@@ -1,0 +1,13 @@
+---
+minor_changes:
+  - |
+    Added calls to the [Citrix Identity API][identity-api] to check if users
+    exist before adding them. Previously, this triggered a ``changed`` event
+    even when no changes occurred.
+
+    Added unit tests simulating the Identity API finding and not finding a user.
+
+    Refactored the ``matches_user`` function to be more DRY.
+
+    [identity-api]: https://developer-docs.citrix.com/us/en/citrix-virtual-apps-desktops/citrix-cvad-rest-apis/apis.html#/Identity%20APIs/Identity_GetUsers
+  - Removed repeated code around status msg (``Would remove`` & ``Removed``)

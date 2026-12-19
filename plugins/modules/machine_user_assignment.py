@@ -118,109 +118,86 @@ def run_module():
         cvad_client = CVADClient(**module.params)
 
         machine_name = module.params["machine_name"]
-        raw_users = module.params["users"]
         state = module.params["state"]
+        target_users = [
+            u.strip()
+            for u in (module.params["users"] or [])
+            if isinstance(u, str) and u.strip()
+        ]
 
-        # Parse target users
-        target_users = []
-        if raw_users is not None:
-            target_users = [
-                u.strip() for u in raw_users if isinstance(u, str) and u.strip()
-            ]
+        if state == "present" and not target_users:
+            module.fail_json(
+                msg="Parameter 'users' must contain at least one non-empty user identity when state=present"
+            )
 
-        # Look up target machine unique id
         machine_id = cvad_client.find_machine_id(machine_name)
-
-        # Get existing details
         machine_details = cvad_client.get(f"Machines/{machine_id}")
-        assigned_user_objs = machine_details.get("AssignedUsers") or []
+        assigned_users = machine_details.get("AssignedUsers")
+        current_sids = [u["Sid"] for u in assigned_users if u.get("Sid")]
+        desired_sids = list(current_sids)
 
         if state == "present":
-            # Identify missing target users
-            users_to_add = [
-                tu
-                for tu in target_users
-                if not any(
-                    CVADClient.matches_user(tu, existing)
-                    for existing in assigned_user_objs
-                )
-            ]
+            resolved_users = [(tu, cvad_client.find_user(tu)) for tu in target_users]
+            seen_sids = set(current_sids)
+            added_labels = []
 
-            if not users_to_add:
-                changed = False
-                msg = f"All specified user(s) ({', '.join(target_users)}) are already assigned to machine '{machine_name}'"
+            for tu, user in resolved_users:
+                sid = user["Sid"]
+                if sid not in seen_sids:
+                    seen_sids.add(sid)
+                    desired_sids.append(sid)
+                    added_labels.append(cvad_client.format_user_label(user, tu))
+
+            if added_labels:
+                action = "Would assign" if module.check_mode else "Assigned"
+                msg = f"{action} user(s) ({', '.join(added_labels)}) to machine '{machine_name}'"
             else:
-                changed = True
-                updated_assigned_users = [
-                    CVADClient.get_user_identity_string(existing)
-                    for existing in assigned_user_objs
+                already_assigned = [
+                    cvad_client.format_user_label(u, tu) for tu, u in resolved_users
                 ]
-                for tu in users_to_add:
-                    if not any(
-                        tu.lower() == existing_str.lower()
-                        for existing_str in updated_assigned_users
-                    ):
-                        updated_assigned_users.append(tu)
-
-                if not module.check_mode:
-                    cvad_client.patch(
-                        f"Machines/{machine_id}",
-                        data={"AssignedUsers": updated_assigned_users},
-                    )
-                    msg = f"Assigned user(s) ({', '.join(users_to_add)}) to machine '{machine_name}'"
-                else:
-                    msg = f"Would assign user(s) ({', '.join(users_to_add)}) to machine '{machine_name}'"
+                msg = f"All specified user(s) ({', '.join(already_assigned)}) are already assigned to machine '{machine_name}'"
 
         elif state == "absent":
+            action = "Would remove" if module.check_mode else "Removed"
+
             if not target_users:
-                # Bulk removal: remove all assigned users
-                if assigned_user_objs:
-                    changed = True
-                    if not module.check_mode:
-                        cvad_client.patch(
-                            f"Machines/{machine_id}", data={"AssignedUsers": []}
-                        )
-                        msg = f"Removed all user assignments from machine '{machine_name}'"
-                    else:
-                        msg = f"Would remove all user assignments from machine '{machine_name}'"
-                else:
-                    changed = False
-                    msg = f"Machine '{machine_name}' has no assigned users"
+                desired_sids = []
+                msg = (
+                    f"{action} all user assignments from machine '{machine_name}'"
+                    if assigned_users
+                    else f"Machine '{machine_name}' has no assigned users"
+                )
             else:
-                # Targeted removal
-                users_to_remove = []
-                remaining_assigned_objs = []
-                for existing in assigned_user_objs:
-                    matched_target = None
-                    for tu in target_users:
-                        if CVADClient.matches_user(tu, existing):
-                            matched_target = tu
-                            break
-                    if matched_target:
-                        users_to_remove.append(
-                            CVADClient.get_user_identity_string(existing)
-                        )
-                    else:
-                        remaining_assigned_objs.append(existing)
+                removed_labels = []
+                desired_sids = []
 
-                if not users_to_remove:
-                    changed = False
-                    msg = f"None of the specified user(s) ({', '.join(target_users)}) are assigned to machine '{machine_name}'"
+                for existing in assigned_users:
+                    matched = next(
+                        (
+                            tu
+                            for tu in target_users
+                            if cvad_client.matches_user(tu, existing)
+                        ),
+                        None,
+                    )
+                    if matched:
+                        removed_labels.append(
+                            cvad_client.format_user_label(existing, matched)
+                        )
+                    elif existing.get("Sid"):
+                        desired_sids.append(existing["Sid"])
+
+                if removed_labels:
+                    msg = f"{action} assignment for user(s) ({', '.join(removed_labels)}) from machine '{machine_name}'"
                 else:
-                    changed = True
-                    updated_assigned_users = [
-                        CVADClient.get_user_identity_string(existing)
-                        for existing in remaining_assigned_objs
-                    ]
+                    msg = f"None of the specified user(s) ({', '.join(target_users)}) are assigned to machine '{machine_name}'"
 
-                    if not module.check_mode:
-                        cvad_client.patch(
-                            f"Machines/{machine_id}",
-                            data={"AssignedUsers": updated_assigned_users},
-                        )
-                        msg = f"Removed assignment for user(s) ({', '.join(users_to_remove)}) from machine '{machine_name}'"
-                    else:
-                        msg = f"Would remove assignment for user(s) ({', '.join(users_to_remove)}) from machine '{machine_name}'"
+        changed = desired_sids != current_sids
+        if changed and not module.check_mode:
+            cvad_client.patch(
+                f"Machines/{machine_id}",
+                data={"AssignedUsers": desired_sids},
+            )
 
         module.exit_json(changed=changed, msg=msg)
 

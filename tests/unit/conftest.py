@@ -46,9 +46,25 @@ DEFAULT_TEST_TARGETS = {
 }
 
 SID_PATTERN = re.compile(r"S-1-5-21-\d+-\d+-\d+-\d+")
-DUMMY_SID = "S-1-5-21-0000000000-0000000000-00000000-0000"
+DUMMY_SID_PREFIX = "S-1-5-21-0000000000-0000000000-00000000-"
+DUMMY_SID = f"{DUMMY_SID_PREFIX}0000"
 DUMMY_SITE_ID = "00000000-0000-0000-0000-000000000001"
 DUMMY_SITE_NAME = "TESTSITE"
+_SID_MAP = {}
+
+
+def _scrub_sids(text):
+    """Scrub AD SIDs while preserving dummy SIDs and uniqueness across responses."""
+
+    def _replace(match):
+        sid = match.group(0)
+        if sid.startswith(DUMMY_SID_PREFIX):
+            return sid
+        if sid not in _SID_MAP:
+            _SID_MAP[sid] = f"{DUMMY_SID_PREFIX}{len(_SID_MAP) + 1:04d}"
+        return _SID_MAP[sid]
+
+    return SID_PATTERN.sub(_replace, text)
 
 
 class AnsibleExitJson(BaseException):
@@ -131,7 +147,7 @@ def scrub_response_tokens(response):
         if not text:
             return response
 
-        text = SID_PATTERN.sub(DUMMY_SID, text)
+        text = _scrub_sids(text)
         text = _normalize_test_targets(text)
 
         data = json.loads(text)
