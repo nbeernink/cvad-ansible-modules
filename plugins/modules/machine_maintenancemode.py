@@ -64,7 +64,7 @@ EXAMPLES = r"""
     username: admin
     password: hunter2
     machine_name: hostname.example.com
-    state: on
+    state: 'on'
 """
 
 RETURN = r"""

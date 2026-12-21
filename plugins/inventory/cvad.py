@@ -195,42 +195,42 @@ DOCUMENTATION = """
 """
 
 EXAMPLES = """
-  # my-example-ddc.cvad.yml
-  plugin: nbeernink.cvad.cvad
-  ddc_server: my-example-ddc.example.com
-  username: my-api-user
-  password: changeme
+# my-example-ddc.cvad.yml
+plugin: nbeernink.cvad.cvad
+ddc_server: my-example-ddc.example.com
+username: my-api-user
+password: changeme
 
-  keyed_groups:
-    - prefix: cvad
-      key: AgentVersion
+keyed_groups:
+  - prefix: cvad
+    key: AgentVersion
 
-    # group by RegistrationState and lowercase the groupname
-    - prefix: cvad
-      key: RegistrationState | lower
+  # group by RegistrationState and lowercase the groupname
+  - prefix: cvad
+    key: RegistrationState | lower
 
-  # Only return machines matching a free-text search
-  machine_filter:
-    BasicSearchString: "example.com"
+# Only return machines matching a free-text search
+# machine_filter:
+#   BasicSearchString: "example.com"
 
-  # Filter by a specific property
-  machine_filter:
-    SearchFilters:
-      - Property: OSType
-        Operator: ContainsLike
-        Value: "linux"
+# Filter by a specific property
+machine_filter:
+  SearchFilters:
+    - Property: OSType
+      Operator: ContainsLike
+      Value: "linux"
 
-  # Combine filter groups with OR logic
-  machine_filter:
-    SearchFilterGroups:
-      - SearchFilterGroupType: Or
-        SearchFilters:
-          - Property: RegistrationState
-            Operator: Contains
-            Value: Unregistered
-          - Property: RegistrationState
-            Operator: Contains
-            Value: AgentError
+# Combine filter groups with OR logic
+# machine_filter:
+#   SearchFilterGroups:
+#     - SearchFilterGroupType: Or
+#       SearchFilters:
+#         - Property: RegistrationState
+#           Operator: Contains
+#           Value: Unregistered
+#         - Property: RegistrationState
+#           Operator: Contains
+#           Value: AgentError
 """
 
 from ansible.errors import AnsibleParserError
