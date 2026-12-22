@@ -1,0 +1,7 @@
+---
+bugfixes:
+  - |-
+    Stop redirecting maintenancemode to maintenance_mode
+    This broke the module as the new one does not handle 'state' and instead requires 'enable_maintenance_mode'
+
+    Unit tests didn't catch this because test_machine_maintenancemode.py imports machine_maintenancemode.run_module directly in Python
