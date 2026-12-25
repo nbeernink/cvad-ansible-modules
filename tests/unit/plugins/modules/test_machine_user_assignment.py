@@ -24,6 +24,7 @@ def test_machine_user_assignment_present(
         {
             "machine_name": cvad_test_machine1,
             "users": [cvad_test_user1, cvad_test_user2],
+            "_ansible_diff": True,
             "state": "present",
         }
     )
@@ -34,6 +35,15 @@ def test_machine_user_assignment_present(
 
     assert not result.get("failed")
     assert result.get("changed")
+    assert result["diff"] == {
+        "before": {"assigned_users": ["user1@corp.example.org"]},
+        "after": {
+            "assigned_users": [
+                "user1@corp.example.org",
+                "user2@corp.example.org",
+            ]
+        },
+    }
     assert (
         f"Assigned user(s) (user2@corp.example.org) to machine '{cvad_test_machine1}'"
         in result.get("msg", "")
@@ -67,6 +77,7 @@ def test_machine_user_assignment_user_not_found(
         result = run_ansible_module(run_module, args)
 
     assert result.get("failed")
+    assert "diff" not in result
     assert missing_user in result.get("msg", "")
     assert "could not be found" in result.get("msg", "").lower()
     mock_patch.assert_not_called()
@@ -87,6 +98,7 @@ def test_machine_user_assignment_absent(
     result = run_ansible_module(run_module, args)
 
     assert not result.get("failed")
+    assert "diff" not in result
     assert result.get("changed")
     assert (
         f"Removed all user assignments from machine '{cvad_test_machine1}'"
