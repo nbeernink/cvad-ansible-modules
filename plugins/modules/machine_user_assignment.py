@@ -90,6 +90,19 @@ msg:
   description: Status message showing the action taken.
   returned: success
   type: str
+
+diff:
+  description: Before and after assigned user lists for the machine.
+  returned: when changed and diff mode is enabled
+  type: dict
+  sample:
+    before:
+      assigned_users:
+        - j.doe@example.org
+    after:
+      assigned_users:
+        - j.doe@example.org
+        - m.smith@example.org
 """
 
 from ansible.module_utils.basic import AnsibleModule
@@ -134,6 +147,11 @@ def run_module():
         machine_details = cvad_client.get(f"Machines/{machine_id}")
         assigned_users = machine_details.get("AssignedUsers")
         current_sids = [u["Sid"] for u in assigned_users if u.get("Sid")]
+        sid_to_label = {
+            u["Sid"]: cvad_client.format_user_label(u, u.get("SamName") or u["Sid"])
+            for u in assigned_users
+            if u.get("Sid")
+        }
         desired_sids = list(current_sids)
 
         if state == "present":
@@ -143,10 +161,12 @@ def run_module():
 
             for tu, user in resolved_users:
                 sid = user["Sid"]
+                label = cvad_client.format_user_label(user, tu)
+                sid_to_label[sid] = label
                 if sid not in seen_sids:
                     seen_sids.add(sid)
                     desired_sids.append(sid)
-                    added_labels.append(cvad_client.format_user_label(user, tu))
+                    added_labels.append(label)
 
             if added_labels:
                 action = "Would assign" if module.check_mode else "Assigned"
@@ -199,7 +219,19 @@ def run_module():
                 data={"AssignedUsers": desired_sids},
             )
 
-        module.exit_json(changed=changed, msg=msg)
+        result = dict(changed=changed, msg=msg)
+
+        if module._diff and changed:
+            result["diff"] = {
+                "before": {
+                    "assigned_users": sorted(sid_to_label[sid] for sid in current_sids)
+                },
+                "after": {
+                    "assigned_users": sorted(sid_to_label[sid] for sid in desired_sids)
+                },
+            }
+
+        module.exit_json(**result)
 
     except Exception as error:
         module.fail_json(msg=str(error))
