@@ -10,6 +10,7 @@ __metaclass__ = type
 import json
 from time import sleep
 from urllib.error import HTTPError
+from urllib.parse import quote
 from ansible.module_utils.urls import Request
 
 
@@ -313,6 +314,52 @@ class CVADClient:
             raise KeyError("The 'MachineCatalog' object did not contain an 'Id' key.")
 
         return str(catalog_id)
+
+    def find_machine_computer_name(self, machine_name: str) -> str:
+        """
+        Query the Identity API for a machine by FQDN and return its DOMAIN\\SamAccountName.
+
+        Args:
+            machine_name: FQDN of the machine to look up (e.g., my-machine.example.org).
+
+        Returns:
+            str: Machine account name in DOMAIN\\SamAccountName format.
+        """
+        target = machine_name.lower()
+        prefix = target.split(".", 1)[0]
+        identity_machines = self.get(
+            f"Identity/Machines?startsWith={quote(prefix, safe='')}"
+            "&recursive=true&propertiesToRetrieve=1383&limit=100"
+        )
+
+        matches = [
+            item
+            for item in identity_machines
+            if item.get("DnsName") and item["DnsName"].lower() == target
+        ]
+
+        if not matches:
+            raise AssertionError(
+                f"Machine '{machine_name}' not found in Identity API"
+            )
+
+        if len(matches) > 1:
+            candidates = ", ".join(
+                f"{m.get('Domain')}\\{m.get('SamAccountName')}" for m in matches
+            )
+            raise AssertionError(
+                f"Multiple machines matched '{machine_name}' in Identity API: {candidates}"
+            )
+
+        matched_machine = matches[0]
+        domain = matched_machine.get("Domain")
+        sam_account_name = matched_machine.get("SamAccountName")
+        if not domain or not sam_account_name:
+            raise AssertionError(
+                f"Identity API response for '{machine_name}' is missing Domain or SamAccountName"
+            )
+
+        return f"{domain}\\{sam_account_name}"
 
     # CRUD operations
     def get(self, endpoint):
