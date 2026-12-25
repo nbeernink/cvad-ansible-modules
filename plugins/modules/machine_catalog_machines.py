@@ -38,7 +38,7 @@ options:
     required: true
   machine_name:
     description:
-      - The Active Directory account name of the machine to add or remove (e.g., DOMAIN\NETBIOSNAME captialized)
+      - The FQDN of the machine to add or remove (e.g., my-machine.example.org)
     type: str
     required: true
   state:
@@ -56,7 +56,7 @@ EXAMPLES = r"""
     ddc_server: my-ddc.example.com
     username: admin
     password: hunter2
-    machine_name: DOMAIN\MACHINENAME
+    machine_name: hostname.example.com
     machine_catalog: my_awesome_catalog
     state: present
 
@@ -65,7 +65,7 @@ EXAMPLES = r"""
     ddc_server: my-ddc.example.com
     username: admin
     password: hunter2
-    machine_name: DOMAIN\MACHINENAME
+    machine_name: hostname.example.com
     machine_catalog: my_awesome_catalog
     state: absent
 """
@@ -110,12 +110,12 @@ def run_module():
         machines = cvad_client.get(f"MachineCatalogs/{catalog_id}/Machines")
 
         # Check if machine is already in catalog
-        # The API typically returns Name (which is DOMAIN\MACHINENAME)
         machine_in_catalog = False
         machine_id = None
 
+        target_name = machine_name.lower()
         for machine in machines:
-            if machine.get("Name", "").lower() == machine_name.lower():
+            if machine.get("DnsName") and machine["DnsName"].lower() == target_name:
                 machine_in_catalog = True
                 machine_id = machine.get("Id")
                 break
@@ -132,10 +132,11 @@ def run_module():
                 changed = True
 
         elif state == "present" and not machine_in_catalog:
+            computer_name = cvad_client.find_machine_computer_name(machine_name)
             if not module.check_mode:
                 cvad_client.post(
                     f"MachineCatalogs/{catalog_id}/Machines",
-                    data={"MachineName": machine_name},
+                    data={"MachineName": computer_name},
                 )
                 msg = f"Added {machine_name} to {catalog_name}"
                 changed = True
