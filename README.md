@@ -155,7 +155,7 @@ ansible-galaxy collection install nbeernink.cvad
     ddc_server: my-ddc.example.com
     username: admin
     password: "{{ vault_password }}"
-    machine_name: DOMAIN\hostname
+    machine_name: my-machine.example.org
     machine_catalog: RemotePC_Catalog
     state: present
 ```
@@ -208,7 +208,7 @@ Example usage:
   tasks:
     - name: Add machine to Machine Catalog
       nbeernink.cvad.machine_catalog_machines:
-        machine_name: EXAMPLE.ORG\my-machine
+        machine_name: my-machine.example.org
         machine_catalog: RemotePC_Catalog
         state: present
 
