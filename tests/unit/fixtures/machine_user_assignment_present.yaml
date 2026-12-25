@@ -152,7 +152,8 @@ interactions:
           "DnsName": "test-vm1.example.org",
           "AssignedUsers": [
             {
-              "SamName": "CORP\\user1"
+              "SamName": "CORP\\user1",
+              "Sid": "S-1-5-21-0000000000-0000000000-00000000-0001"
             }
           ]
         }
@@ -169,7 +170,113 @@ interactions:
       code: 200
       message: OK
 - request:
-    body: '{"AssignedUsers": ["CORP\\user1", "CORP\\user2"]}'
+    body: null
+    headers:
+      Connection:
+      - close
+      Host:
+      - ddc.example.org
+      User-Agent:
+      - Python-urllib/3.12
+      authorization:
+      - CWSAuth Bearer=MOCKED_BEARER_TOKEN
+      Citrix-CustomerId:
+      - CitrixOnPremises
+      Citrix-InstanceId:
+      - 00000000-0000-0000-0000-000000000001
+      Content-Type:
+      - application/json
+    method: GET
+    uri: https://ddc.example.org/cvad/manage/Identity/Users?startsWith=CORP%5Cuser1&recursive=true&userType=User&propertiesToRetrieve=1070759&limit=100
+  response:
+    body:
+      string: |-
+        {
+          "Items": [
+            {
+              "Domain": "CORP",
+              "SamName": "CORP\\user10",
+              "SamAccountName": "user10",
+              "PrincipalName": "user10@corp.example.org",
+              "Sid": "S-1-5-21-0000000000-0000000000-00000000-0010",
+              "DisplayName": "User Ten",
+              "Name": "user10"
+            },
+            {
+              "Domain": "CORP",
+              "SamName": "CORP\\user1",
+              "SamAccountName": "user1",
+              "PrincipalName": "user1@corp.example.org",
+              "Sid": "S-1-5-21-0000000000-0000000000-00000000-0001",
+              "DisplayName": "User One",
+              "Name": "user1"
+            }
+          ],
+          "TotalItems": 2
+        }
+    headers:
+      Cache-Control:
+      - no-store, must-revalidate, no-cache
+      Connection:
+      - close
+      Pragma:
+      - no-cache
+      Content-Type:
+      - application/json; charset=utf-8
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Connection:
+      - close
+      Host:
+      - ddc.example.org
+      User-Agent:
+      - Python-urllib/3.12
+      authorization:
+      - CWSAuth Bearer=MOCKED_BEARER_TOKEN
+      Citrix-CustomerId:
+      - CitrixOnPremises
+      Citrix-InstanceId:
+      - 00000000-0000-0000-0000-000000000001
+      Content-Type:
+      - application/json
+    method: GET
+    uri: https://ddc.example.org/cvad/manage/Identity/Users?startsWith=CORP%5Cuser2&recursive=true&userType=User&propertiesToRetrieve=1070759&limit=100
+
+  response:
+    body:
+      string: |-
+        {
+          "Items": [
+            {
+              "Domain": "CORP",
+              "SamName": "CORP\\user2",
+              "SamAccountName": "user2",
+              "PrincipalName": "user2@corp.example.org",
+              "Sid": "S-1-5-21-0000000000-0000000000-00000000-0002",
+              "DisplayName": "User Two",
+              "Name": "user2"
+            }
+          ],
+          "TotalItems": 1
+        }
+    headers:
+      Cache-Control:
+      - no-store, must-revalidate, no-cache
+      Connection:
+      - close
+      Pragma:
+      - no-cache
+      Content-Type:
+      - application/json; charset=utf-8
+    status:
+      code: 200
+      message: OK
+- request:
+    body: '{"AssignedUsers": ["S-1-5-21-0000000000-0000000000-00000000-0001", "S-1-5-21-0000000000-0000000000-00000000-0002"]}'
     headers:
       Connection:
       - close
