@@ -43,6 +43,9 @@ DEFAULT_TEST_TARGETS = {
     "CVAD_TEST_USER2": "CORP\\user2",
     "CVAD_TEST_TAG1": "AnsibleTestTag1",
     "CVAD_TEST_TAG2": "AnsibleTestTag2",
+    "CVAD_TEST_HYPERVISOR": "test-hypervisor1",
+    "CVAD_TEST_DATACENTER": "TESTDC1",
+    "CVAD_TEST_CLUSTER": "testcluster1",
 }
 
 SID_PATTERN = re.compile(r"S-1-5-21-\d+-\d+-\d+-\d+")
@@ -205,6 +208,8 @@ _ENV_FIXTURES = {
     "cvad_test_user2": "CVAD_TEST_USER2",
     "cvad_test_tag1": "CVAD_TEST_TAG1",
     "cvad_test_tag2": "CVAD_TEST_TAG2",
+    "cvad_test_datacenter": "CVAD_TEST_DATACENTER",
+    "cvad_test_cluster": "CVAD_TEST_CLUSTER",
 }
 
 

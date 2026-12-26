@@ -48,6 +48,13 @@ options:
     choices: ['absent','present']
     type: str
     required: true
+  hypervisor_path:
+    description:
+      - Optional hypervisor relative resource path where the virtual machine search should start on all configured HyperVisors
+      - For example C(DC1.datacenter/machinecluster1.cluster)
+      - This is only used when adding a machine to a catalog which has C(MachineType) set to C(Virtual)
+    type: str
+    required: false
 """
 
 EXAMPLES = r"""
@@ -88,6 +95,7 @@ def run_module():
     module_args = base_argument_spec()
 
     module_args.update(
+        hypervisor_path=dict(type="str", required=False),
         machine_catalog=dict(type="str", required=True),
         machine_name=dict(type="str", required=True),
         state=dict(type="str", required=True, choices=["absent", "present"]),
@@ -133,10 +141,25 @@ def run_module():
 
         elif state == "present" and not machine_in_catalog:
             computer_name = cvad_client.find_machine_computer_name(machine_name)
+            catalog = cvad_client.get(f"MachineCatalogs/{catalog_id}")
+            payload = {"MachineName": computer_name}
+
+            if catalog.get("MachineType") == "Virtual":
+                preferred_hypervisor_id = catalog.get("HypervisorConnection", {}).get(
+                    "Id"
+                )
+                hosted_machine_id, hypervisor_id = cvad_client.find_hypervisor_vm(
+                    machine_name,
+                    preferred_hypervisor_id=preferred_hypervisor_id,
+                    hypervisor_path=module.params["hypervisor_path"],
+                )
+                payload["HostedMachineId"] = hosted_machine_id
+                payload["HypervisorConnection"] = hypervisor_id
+
             if not module.check_mode:
                 cvad_client.post(
                     f"MachineCatalogs/{catalog_id}/Machines",
-                    data={"MachineName": computer_name},
+                    data=payload,
                 )
                 msg = f"Added {machine_name} to {catalog_name}"
                 changed = True
