@@ -282,6 +282,39 @@ interactions:
       code: 200
       message: OK
 - request:
+    body: null
+    headers:
+      Citrix-CustomerId:
+      - CitrixOnPremises
+      Citrix-InstanceId:
+      - 00000000-0000-0000-0000-000000000001
+      Connection:
+      - close
+      Content-Type:
+      - application/json
+      Host:
+      - ddc.example.org
+      User-Agent:
+      - Python-urllib/3.12
+      authorization:
+      - CWSAuth Bearer=MOCKED_BEARER_TOKEN
+    method: GET
+    uri: https://ddc.example.org/cvad/manage/MachineCatalogs/00000000-0000-0000-0000-000000000020
+  response:
+    body:
+      string: |-
+        {
+          "Id": "00000000-0000-0000-0000-000000000020",
+          "Name": "test-catalog1",
+          "MachineType": "Physical"
+        }
+    headers:
+      Content-Type:
+      - application/json; charset=utf-8
+    status:
+      code: 200
+      message: OK
+- request:
     body: '{"MachineName": "EXAMPLE\\TEST-VM1"}'
     headers:
       Citrix-CustomerId:

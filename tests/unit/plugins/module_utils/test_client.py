@@ -173,3 +173,301 @@ def test_find_machine_computer_name_missing_fields(mocker):
 
     with pytest.raises(AssertionError, match="missing Domain or SamAccountName"):
         client.find_machine_computer_name("test-vm1.example.org")
+
+
+def test_find_hypervisor_vm_nested_bfs_early_exit(mocker):
+    client = object.__new__(CVADClient)
+
+    def mock_get(endpoint):
+        if endpoint == "hypervisors":
+            return [
+                {"Id": "hyp-1", "Name": "Hypervisor1", "InMaintenanceMode": False},
+                {"Id": "hyp-2", "Name": "Hypervisor2", "InMaintenanceMode": False},
+            ]
+        if endpoint == "hypervisors/hyp-1/allResources?children=1":
+            return {
+                "Children": [
+                    {
+                        "Id": "folder-1",
+                        "Name": "VMs",
+                        "IsContainer": True,
+                        "IsSymLink": False,
+                        "IsMachine": False,
+                        "RelativePath": "Datacenter/vm/VMs",
+                    },
+                    {
+                        "Id": "folder-2",
+                        "Name": "OtherVMs",
+                        "IsContainer": True,
+                        "IsSymLink": False,
+                        "IsMachine": False,
+                        "RelativePath": "Datacenter/vm/OtherVMs",
+                    },
+                    {
+                        "Id": "symlink-1",
+                        "Name": "DuplicatePathFolder",
+                        "IsContainer": True,
+                        "IsSymLink": True,
+                        "IsMachine": False,
+                        "RelativePath": "Datacenter/vm/VMs",
+                    },
+                ]
+            }
+        if (
+            endpoint
+            == "hypervisors/hyp-1/allResources?path=Datacenter/vm/VMs&children=1"
+        ):
+            return {
+                "Children": [
+                    {
+                        "Id": "vm-100",
+                        "Name": "TEST-VM10",
+                        "IsContainer": False,
+                        "IsMachine": True,
+                    },
+                    {
+                        "Id": "vm-001",
+                        "Name": "TEST-VM1",
+                        "IsContainer": False,
+                        "IsMachine": True,
+                    },
+                ]
+            }
+        raise AssertionError(f"Unexpected endpoint called: {endpoint}")
+
+    client.get = mocker.MagicMock(side_effect=mock_get)
+
+    hosted_id, hyp_id = client.find_hypervisor_vm("test-vm1.example.org")
+    assert hosted_id == "vm-001"
+    assert hyp_id == "hyp-1"
+    assert client.get.call_count == 3
+
+
+def test_find_hypervisor_vm_fqdn_match_and_preferred_order(mocker):
+    client = object.__new__(CVADClient)
+    calls = []
+
+    def mock_get(endpoint):
+        calls.append(endpoint)
+        if endpoint == "hypervisors":
+            return [
+                {"Id": "hyp-maint", "Name": "Maint", "InMaintenanceMode": True},
+                {"Id": "hyp-1", "Name": "Hypervisor1", "InMaintenanceMode": False},
+                {"Id": "hyp-2", "Name": "Hypervisor2", "InMaintenanceMode": False},
+            ]
+        if endpoint == "hypervisors/hyp-2/allResources?children=1":
+            return {"Children": []}
+        if endpoint == "hypervisors/hyp-1/allResources?children=1":
+            return {
+                "Children": [
+                    {
+                        "VMId": "vm-fqdn-99",
+                        "Name": "test-vm1.example.org",
+                        "IsMachine": True,
+                        "ResourceType": "Vm",
+                    }
+                ]
+            }
+        raise AssertionError(f"Unexpected endpoint: {endpoint}")
+
+    client.get = mocker.MagicMock(side_effect=mock_get)
+
+    hosted_id, hyp_id = client.find_hypervisor_vm(
+        "test-vm1.example.org", preferred_hypervisor_id="hyp-2"
+    )
+    assert hosted_id == "vm-fqdn-99"
+    assert hyp_id == "hyp-1"
+    assert calls == [
+        "hypervisors",
+        "hypervisors/hyp-2/allResources?children=1",
+        "hypervisors/hyp-1/allResources?children=1",
+    ]
+
+
+def test_find_hypervisor_vm_not_found(mocker):
+    client = object.__new__(CVADClient)
+
+    def mock_get(endpoint):
+        if endpoint == "hypervisors":
+            return [{"Id": "hyp-1", "Name": "Hypervisor1", "InMaintenanceMode": False}]
+        if endpoint == "hypervisors/hyp-1/allResources?children=1":
+            return {
+                "Children": [
+                    {
+                        "Id": "vm-10",
+                        "Name": "test-vm10",
+                        "IsMachine": True,
+                    }
+                ]
+            }
+        return {}
+
+    client.get = mocker.MagicMock(side_effect=mock_get)
+
+    with pytest.raises(AssertionError, match="not found on any configured hypervisor"):
+        client.find_hypervisor_vm("test-vm1.example.org")
+
+
+def test_find_hypervisor_vm_with_hypervisor_path(
+    mocker, cvad_test_datacenter, cvad_test_cluster
+):
+    client = object.__new__(CVADClient)
+    calls = []
+    target_path = f"{cvad_test_datacenter}.datacenter/{cvad_test_cluster}.cluster"
+
+    def mock_get(endpoint):
+        calls.append(endpoint)
+        if endpoint == "hypervisors":
+            return [{"Id": "hyp-1", "Name": "Hypervisor1", "InMaintenanceMode": False}]
+        if endpoint == f"hypervisors/hyp-1/allResources?path={target_path}&children=1":
+            return {
+                "Children": [
+                    {
+                        "Id": "vm-42",
+                        "Name": "test-vm1",
+                        "IsMachine": True,
+                    }
+                ]
+            }
+        raise AssertionError(f"Unexpected endpoint: {endpoint}")
+
+    client.get = mocker.MagicMock(side_effect=mock_get)
+
+    hosted_id, hyp_id = client.find_hypervisor_vm(
+        "test-vm1.example.org", hypervisor_path=target_path
+    )
+    assert hosted_id == "vm-42"
+    assert hyp_id == "hyp-1"
+    assert calls == [
+        "hypervisors",
+        f"hypervisors/hyp-1/allResources?path={target_path}&children=1",
+    ]
+
+
+def test_find_hypervisor_vm_with_missing_hypervisor_path_errors_early(
+    mocker, cvad_test_datacenter
+):
+    client = object.__new__(CVADClient)
+    calls = []
+    missing_path = f"{cvad_test_datacenter}.datacenter/missing.cluster"
+
+    def mock_get(endpoint):
+        calls.append(endpoint)
+        if endpoint == "hypervisors":
+            return [{"Id": "hyp-1", "Name": "Hypervisor1", "InMaintenanceMode": False}]
+        raise AssertionError("HTTP 404 Not Found")
+
+    client.get = mocker.MagicMock(side_effect=mock_get)
+
+    with pytest.raises(AssertionError, match=f"under path '{missing_path}'"):
+        client.find_hypervisor_vm("test-vm1.example.org", hypervisor_path=missing_path)
+    assert calls == [
+        "hypervisors",
+        f"hypervisors/hyp-1/allResources?path={missing_path}&children=1",
+    ]
+
+
+def test_find_hypervisor_vm_skips_excluded_types(
+    mocker, cvad_test_datacenter, cvad_test_cluster
+):
+    client = object.__new__(CVADClient)
+    calls = []
+    dc_path = f"{cvad_test_datacenter}.datacenter"
+    cluster_path = f"{dc_path}/{cvad_test_cluster}.cluster"
+
+    def mock_get(endpoint):
+        calls.append(endpoint)
+        if endpoint == "hypervisors":
+            return [{"Id": "hyp-1", "Name": "Hypervisor1", "InMaintenanceMode": False}]
+        if endpoint == "hypervisors/hyp-1/allResources?children=1":
+            return {
+                "Children": [
+                    {
+                        "Name": "Root VM and Template Folder",
+                        "IsContainer": True,
+                        "IsMachine": False,
+                        "ResourceType": "Folder",
+                        "RelativePath": "Root.folder",
+                    },
+                    {
+                        "Name": "Datastore1",
+                        "IsContainer": True,
+                        "IsMachine": False,
+                        "ResourceType": "Storage",
+                        "RelativePath": "Datastore1.storage",
+                    },
+                    {
+                        "Name": "VM Network",
+                        "IsContainer": True,
+                        "IsMachine": False,
+                        "ResourceType": "Network",
+                        "RelativePath": "Network1.network",
+                    },
+                    {
+                        "Name": "ExampleTemplate",
+                        "IsContainer": True,
+                        "IsMachine": False,
+                        "ResourceType": "Template",
+                        "RelativePath": "Template1.template",
+                    },
+                    {
+                        "Name": "Snap1",
+                        "IsContainer": True,
+                        "IsMachine": False,
+                        "ResourceType": "Snapshot",
+                        "RelativePath": "Snap1.snapshot",
+                    },
+                    {
+                        "Name": "SG1",
+                        "IsContainer": True,
+                        "IsMachine": False,
+                        "ResourceType": "SecurityGroup",
+                        "RelativePath": "SG1.securitygroup",
+                    },
+                    {
+                        "Name": cvad_test_datacenter,
+                        "IsContainer": True,
+                        "IsMachine": False,
+                        "ResourceType": "Datacenter",
+                        "RelativePath": dc_path,
+                    },
+                ]
+            }
+        if endpoint == "hypervisors/hyp-1/allResources?path=Root.folder&children=1":
+            return {"Children": []}
+        if endpoint == f"hypervisors/hyp-1/allResources?path={dc_path}&children=1":
+            return {
+                "Children": [
+                    {
+                        "Name": cvad_test_cluster,
+                        "IsContainer": True,
+                        "IsMachine": False,
+                        "ResourceType": "Cluster",
+                        "RelativePath": cluster_path,
+                    }
+                ]
+            }
+        if endpoint == f"hypervisors/hyp-1/allResources?path={cluster_path}&children=1":
+            return {
+                "Children": [
+                    {
+                        "Id": "vm-77",
+                        "Name": "test-vm1",
+                        "IsMachine": True,
+                    }
+                ]
+            }
+        raise AssertionError(f"Unexpected endpoint: {endpoint}")
+
+    client.get = mocker.MagicMock(side_effect=mock_get)
+
+    hosted_id, hyp_id = client.find_hypervisor_vm("test-vm1.example.org")
+    assert hosted_id == "vm-77"
+    assert hyp_id == "hyp-1"
+    assert calls == [
+        "hypervisors",
+        "hypervisors/hyp-1/allResources?children=1",
+        "hypervisors/hyp-1/allResources?path=Root.folder&children=1",
+        f"hypervisors/hyp-1/allResources?path={dc_path}&children=1",
+        f"hypervisors/hyp-1/allResources?path={cluster_path}&children=1",
+    ]
