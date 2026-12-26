@@ -43,6 +43,8 @@ DEFAULT_TEST_TARGETS = {
     "CVAD_TEST_USER2": "CORP\\user2",
     "CVAD_TEST_TAG1": "AnsibleTestTag1",
     "CVAD_TEST_TAG2": "AnsibleTestTag2",
+    "CVAD_TEST_HYPERVISOR": "test-hypervisor1",
+    "CVAD_TEST_DATACENTER": "test-datacenter1",
 }
 
 SID_PATTERN = re.compile(r"S-1-5-21-\d+-\d+-\d+-\d+")

@@ -7,6 +7,7 @@ from __future__ import absolute_import, division, print_function
 
 __metaclass__ = type
 
+from collections import deque
 import json
 from time import sleep
 from urllib.error import HTTPError
@@ -358,6 +359,87 @@ class CVADClient:
             )
 
         return f"{domain}\\{sam_account_name}"
+
+    def _find_vm_in_hypervisor(self, hypervisor_id: str, target_hostname: str):
+        """
+        Search a single hypervisor for a VM matching target_hostname using
+        iterative breadth-first traversal of allResources?children=1 with early exit.
+        """
+        queue = deque([None])
+        visited_paths = set()
+
+        while queue:
+            path = queue.popleft()
+            if path is None:
+                endpoint = f"hypervisors/{hypervisor_id}/allResources?children=1"
+            else:
+                endpoint = (
+                    f"hypervisors/{hypervisor_id}/allResources"
+                    f"?path={quote(path, safe='/')}&children=1"
+                )
+
+            resource = self.get(endpoint)
+            children = resource["Children"] or []
+
+            for child in children:
+                if child.get("IsMachine") and child["Name"]:
+                    child_hostname = child["Name"].strip().lower().split(".", 1)[0]
+                    if child_hostname == target_hostname:
+                        hosted_machine_id = child.get("Id") or child.get("VMId")
+                        if hosted_machine_id:
+                            return hosted_machine_id
+
+            for child in children:
+                if child.get("IsContainer"):
+                    rel_path = child.get("RelativePath")
+                    if rel_path and rel_path not in visited_paths:
+                        visited_paths.add(rel_path)
+                        queue.append(rel_path)
+
+        return None
+
+    def find_hypervisor_vm(
+        self, machine_name: str, preferred_hypervisor_id: str = None
+    ) -> tuple:
+        """
+        Search configured hypervisors for a VM matching machine_name (FQDN or short hostname).
+
+        Args:
+            machine_name: FQDN (or hostname) of the virtual machine to locate.
+            preferred_hypervisor_id: Optional hypervisor ID to search first.
+
+        Returns:
+            tuple: (hosted_machine_id, hypervisor_id) of the first matching VM.
+        """
+        target_hostname = machine_name.strip().lower().split(".", 1)[0]
+
+        hypervisors = [
+            h
+            for h in self.get("hypervisors")
+            if h.get("Id") and not h.get("InMaintenanceMode")
+        ]
+
+        if preferred_hypervisor_id:
+            hypervisors.sort(key=lambda h: h.get("Id") != preferred_hypervisor_id)
+
+        errors = []
+        for hypervisor in hypervisors:
+            hypervisor_id = hypervisor["Id"]
+            try:
+                hosted_machine_id = self._find_vm_in_hypervisor(
+                    hypervisor_id, target_hostname
+                )
+            except AssertionError as err:
+                errors.append(f"{hypervisor.get('Name') or hypervisor_id}: {err}")
+                continue
+
+            if hosted_machine_id:
+                return hosted_machine_id, hypervisor_id
+
+        error_detail = f" (errors: {'; '.join(errors)})" if errors else ""
+        raise AssertionError(
+            f"Virtual machine '{machine_name}' not found on any configured hypervisor{error_detail}"
+        )
 
     # CRUD operations
     def get(self, endpoint):

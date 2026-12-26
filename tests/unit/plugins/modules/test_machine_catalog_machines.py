@@ -94,3 +94,132 @@ def test_machine_catalog_machines_present_identity_not_found(
         "msg", ""
     )
     mock_client.post.assert_not_called()
+
+
+def test_machine_catalog_machines_present_virtual_catalog(
+    cvad_connection_args,
+    cvad_test_machine_catalog,
+    cvad_test_machine1,
+    run_ansible_module,
+    mocker,
+):
+    catalog_id = "00000000-0000-0000-0000-000000000020"
+    mock_client = mocker.MagicMock()
+    mock_client.find_machine_catalog_id.return_value = catalog_id
+    mock_client.get.side_effect = [
+        [],
+        {
+            "Id": catalog_id,
+            "MachineType": "Virtual",
+            "HypervisorConnection": {"Id": "hyp-preferred"},
+        },
+    ]
+    mock_client.find_machine_computer_name.return_value = "EXAMPLE\\TEST-VM1"
+    mock_client.find_hypervisor_vm.return_value = ("vm-123", "hyp-1")
+    mocker.patch(
+        "ansible_collections.nbeernink.cvad.plugins.modules.machine_catalog_machines.CVADClient",
+        return_value=mock_client,
+    )
+
+    args = dict(cvad_connection_args)
+    args.update(
+        {
+            "machine_catalog": cvad_test_machine_catalog,
+            "machine_name": cvad_test_machine1,
+            "state": "present",
+        }
+    )
+    result = run_ansible_module(run_module, args)
+
+    assert not result.get("failed")
+    assert result.get("changed")
+    mock_client.find_hypervisor_vm.assert_called_once_with(
+        cvad_test_machine1, preferred_hypervisor_id="hyp-preferred"
+    )
+    mock_client.post.assert_called_once_with(
+        f"MachineCatalogs/{catalog_id}/Machines",
+        data={
+            "MachineName": "EXAMPLE\\TEST-VM1",
+            "HostedMachineId": "vm-123",
+            "HypervisorConnection": "hyp-1",
+        },
+    )
+
+
+def test_machine_catalog_machines_present_physical_catalog(
+    cvad_connection_args,
+    cvad_test_machine_catalog,
+    cvad_test_machine1,
+    run_ansible_module,
+    mocker,
+):
+    catalog_id = "00000000-0000-0000-0000-000000000020"
+    mock_client = mocker.MagicMock()
+    mock_client.find_machine_catalog_id.return_value = catalog_id
+    mock_client.get.side_effect = [
+        [],
+        {"Id": catalog_id, "MachineType": "Physical"},
+    ]
+    mock_client.find_machine_computer_name.return_value = "EXAMPLE\\TEST-VM1"
+    mock_client.post.side_effect = [[], {"Status": "Complete"}]
+    mocker.patch(
+        "ansible_collections.nbeernink.cvad.plugins.modules.machine_catalog_machines.CVADClient",
+        return_value=mock_client,
+    )
+
+    args = dict(cvad_connection_args)
+    args.update(
+        {
+            "machine_catalog": cvad_test_machine_catalog,
+            "machine_name": cvad_test_machine1,
+            "state": "present",
+        }
+    )
+    result = run_ansible_module(run_module, args)
+
+    assert not result.get("failed")
+    assert result.get("changed")
+    mock_client.find_hypervisor_vm.assert_not_called()
+    mock_client.post.assert_any_call(
+        f"MachineCatalogs/{catalog_id}/Machines",
+        data={"MachineName": "EXAMPLE\\TEST-VM1"},
+    )
+
+
+def test_machine_catalog_machines_present_virtual_not_found(
+    cvad_connection_args,
+    cvad_test_machine_catalog,
+    cvad_test_machine1,
+    run_ansible_module,
+    mocker,
+):
+    catalog_id = "00000000-0000-0000-0000-000000000020"
+    mock_client = mocker.MagicMock()
+    mock_client.find_machine_catalog_id.return_value = catalog_id
+    mock_client.get.side_effect = [
+        [],
+        {"Id": catalog_id, "MachineType": "Virtual"},
+    ]
+    mock_client.post.return_value = []
+    mock_client.find_machine_computer_name.return_value = "EXAMPLE\\TEST-VM1"
+    mock_client.find_hypervisor_vm.side_effect = AssertionError(
+        f"Virtual machine '{cvad_test_machine1}' not found on any configured hypervisor"
+    )
+    mocker.patch(
+        "ansible_collections.nbeernink.cvad.plugins.modules.machine_catalog_machines.CVADClient",
+        return_value=mock_client,
+    )
+
+    args = dict(cvad_connection_args)
+    args.update(
+        {
+            "machine_catalog": cvad_test_machine_catalog,
+            "machine_name": cvad_test_machine1,
+            "state": "present",
+        }
+    )
+    result = run_ansible_module(run_module, args)
+
+    assert result.get("failed") is True
+    assert "not found on any configured hypervisor" in result.get("msg", "")
+    mock_client.post.assert_not_called()
