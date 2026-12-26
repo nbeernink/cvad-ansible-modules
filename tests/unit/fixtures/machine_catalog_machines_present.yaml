@@ -212,6 +212,38 @@ interactions:
       code: 200
       message: OK
 - request:
+    body: '{"BasicSearchString": "test-vm1.example.org"}'
+    headers:
+      Citrix-CustomerId:
+      - CitrixOnPremises
+      Citrix-InstanceId:
+      - 00000000-0000-0000-0000-000000000001
+      Connection:
+      - close
+      Content-Type:
+      - application/json
+      Host:
+      - ddc.example.org
+      User-Agent:
+      - Python-urllib/3.12
+      authorization:
+      - CWSAuth Bearer=MOCKED_BEARER_TOKEN
+    method: POST
+    uri: https://ddc.example.org/cvad/manage/Machines/$search?fields=Id,DnsName,MachineCatalog
+  response:
+    body:
+      string: |-
+        {
+          "Items": [],
+          "TotalItems": 0
+        }
+    headers:
+      Content-Type:
+      - application/json; charset=utf-8
+    status:
+      code: 200
+      message: OK
+- request:
     body: null
     headers:
       Citrix-CustomerId:

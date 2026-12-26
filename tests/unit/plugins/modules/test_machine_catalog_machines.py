@@ -93,7 +93,10 @@ def test_machine_catalog_machines_present_identity_not_found(
     assert f"Machine '{cvad_test_machine1}' not found in Identity API" in result.get(
         "msg", ""
     )
-    mock_client.post.assert_not_called()
+    mock_client.post.assert_called_once_with(
+        "Machines/$search?fields=Id,DnsName,MachineCatalog",
+        data={"BasicSearchString": cvad_test_machine1},
+    )
 
 
 def test_machine_catalog_machines_present_virtual_catalog(
@@ -138,7 +141,7 @@ def test_machine_catalog_machines_present_virtual_catalog(
         preferred_hypervisor_id="hyp-preferred",
         hypervisor_path=None,
     )
-    mock_client.post.assert_called_once_with(
+    mock_client.post.assert_any_call(
         f"MachineCatalogs/{catalog_id}/Machines",
         data={
             "MachineName": "EXAMPLE\\TEST-VM1",
