@@ -140,6 +140,19 @@ def run_module():
                 changed = True
 
         elif state == "present" and not machine_in_catalog:
+            existing_machines = cvad_client.post(
+                "Machines/$search?fields=Id,DnsName,MachineCatalog",
+                data={"BasicSearchString": machine_name},
+            )
+
+            for existing in existing_machines:
+                if (existing.get("DnsName") or "").lower() == target_name and (
+                    catalog := existing.get("MachineCatalog")
+                ):
+                    module.fail_json(
+                        msg=f"Machine '{machine_name}' is already allocated to machine catalog '{catalog['Name']}'"
+                    )
+
             computer_name = cvad_client.find_machine_computer_name(machine_name)
             catalog = cvad_client.get(f"MachineCatalogs/{catalog_id}")
             payload = {"MachineName": computer_name}
@@ -157,10 +170,17 @@ def run_module():
                 payload["HypervisorConnection"] = hypervisor_id
 
             if not module.check_mode:
-                cvad_client.post(
+                response = cvad_client.post(
                     f"MachineCatalogs/{catalog_id}/Machines",
                     data=payload,
                 )
+                if isinstance(response, dict) and response.get("Status") == "Failed":
+                    error_msg = response.get("ErrorString") or "Unknown error"
+                    error_code = response.get("ErrorCode")
+                    detail = f"{error_msg} ({error_code})" if error_code else error_msg
+                    module.fail_json(
+                        msg=f"Failed to add {machine_name} to {catalog_name}: {detail}"
+                    )
                 msg = f"Added {machine_name} to {catalog_name}"
                 changed = True
             else:
