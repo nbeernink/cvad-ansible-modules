@@ -38,7 +38,7 @@ options:
     required: true
   machine_name:
     description:
-      - The Active Directory account name of the machine to add or remove (e.g., DOMAIN\NETBIOSNAME captialized)
+      - The FQDN of the machine to add or remove (e.g., my-machine.example.org)
     type: str
     required: true
   state:
@@ -56,7 +56,7 @@ EXAMPLES = r"""
     ddc_server: my-ddc.example.com
     username: admin
     password: hunter2
-    machine_name: DOMAIN\MACHINENAME
+    machine_name: hostname.example.com
     machine_catalog: my_awesome_catalog
     state: present
 
@@ -65,7 +65,7 @@ EXAMPLES = r"""
     ddc_server: my-ddc.example.com
     username: admin
     password: hunter2
-    machine_name: DOMAIN\MACHINENAME
+    machine_name: hostname.example.com
     machine_catalog: my_awesome_catalog
     state: absent
 """
@@ -110,12 +110,12 @@ def run_module():
         machines = cvad_client.get(f"MachineCatalogs/{catalog_id}/Machines")
 
         # Check if machine is already in catalog
-        # The API typically returns Name (which is DOMAIN\MACHINENAME)
         machine_in_catalog = False
         machine_id = None
 
+        target_name = machine_name.lower()
         for machine in machines:
-            if machine.get("Name", "").lower() == machine_name.lower():
+            if machine.get("DnsName") and machine["DnsName"].lower() == target_name:
                 machine_in_catalog = True
                 machine_id = machine.get("Id")
                 break
@@ -132,11 +132,50 @@ def run_module():
                 changed = True
 
         elif state == "present" and not machine_in_catalog:
-            if not module.check_mode:
-                cvad_client.post(
-                    f"MachineCatalogs/{catalog_id}/Machines",
-                    data={"MachineName": machine_name},
+            existing_machines = cvad_client.post(
+                "Machines/$search?fields=Id,DnsName,MachineCatalog",
+                data={"BasicSearchString": machine_name},
+            )
+            for existing in existing_machines:
+                if (
+                    existing.get("DnsName")
+                    and existing["DnsName"].lower() == target_name
+                    and existing.get("MachineCatalog")
+                ):
+                    other_catalog = existing["MachineCatalog"].get("Name") or existing[
+                        "MachineCatalog"
+                    ].get("Id")
+                    module.fail_json(
+                        msg=f"Machine '{machine_name}' is already allocated to machine catalog '{other_catalog}'"
+                    )
+
+            computer_name = cvad_client.find_machine_computer_name(machine_name)
+            catalog = cvad_client.get(f"MachineCatalogs/{catalog_id}")
+            payload = {"MachineName": computer_name}
+
+            if catalog.get("MachineType") == "Virtual":
+                preferred_hypervisor_id = catalog.get("HypervisorConnection", {}).get(
+                    "Id"
                 )
+                hosted_machine_id, hypervisor_id = cvad_client.find_hypervisor_vm(
+                    machine_name,
+                    preferred_hypervisor_id=preferred_hypervisor_id,
+                )
+                payload["HostedMachineId"] = hosted_machine_id
+                payload["HypervisorConnection"] = hypervisor_id
+
+            if not module.check_mode:
+                response = cvad_client.post(
+                    f"MachineCatalogs/{catalog_id}/Machines",
+                    data=payload,
+                )
+                if isinstance(response, dict) and response.get("Status") == "Failed":
+                    error_msg = response.get("ErrorString") or "Unknown error"
+                    error_code = response.get("ErrorCode")
+                    detail = f"{error_msg} ({error_code})" if error_code else error_msg
+                    module.fail_json(
+                        msg=f"Failed to add {machine_name} to {catalog_name}: {detail}"
+                    )
                 msg = f"Added {machine_name} to {catalog_name}"
                 changed = True
             else:

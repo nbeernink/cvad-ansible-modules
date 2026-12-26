@@ -1,0 +1,5 @@
+---
+minor_changes:
+  - machine_catalog_machines - now accepts a machine FQDN in ``machine_name`` and resolves it to ``DOMAIN\SamAccountName`` via the CVAD Identity API before adding the machine to a catalog.
+breaking_changes:
+  - machine_catalog_machines - the ``machine_name`` parameter now expects an FQDN (e.g., ``my-machine.example.org``) instead of ``DOMAIN\MACHINENAME`` to align with all other modules in the collection.

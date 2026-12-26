@@ -212,6 +212,141 @@ interactions:
       code: 200
       message: OK
 - request:
+    body: '{"BasicSearchString": "test-vm1.example.org"}'
+    headers:
+      Citrix-CustomerId:
+      - CitrixOnPremises
+      Citrix-InstanceId:
+      - 00000000-0000-0000-0000-000000000001
+      Connection:
+      - close
+      Content-Type:
+      - application/json
+      Host:
+      - ddc.example.org
+      User-Agent:
+      - Python-urllib/3.12
+      authorization:
+      - CWSAuth Bearer=MOCKED_BEARER_TOKEN
+    method: POST
+    uri: https://ddc.example.org/cvad/manage/Machines/$search?fields=Id,DnsName,MachineCatalog
+  response:
+    body:
+      string: |-
+        {
+          "Items": [],
+          "TotalItems": 0
+        }
+    headers:
+      Content-Type:
+      - application/json; charset=utf-8
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Citrix-CustomerId:
+      - CitrixOnPremises
+      Citrix-InstanceId:
+      - 00000000-0000-0000-0000-000000000001
+      Connection:
+      - close
+      Content-Type:
+      - application/json
+      Host:
+      - ddc.example.org
+      User-Agent:
+      - Python-urllib/3.12
+      authorization:
+      - CWSAuth Bearer=MOCKED_BEARER_TOKEN
+    method: GET
+    uri: https://ddc.example.org/cvad/manage/Identity/Machines?startsWith=test-vm1&recursive=true&propertiesToRetrieve=1383&limit=100
+  response:
+    body:
+      string: |-
+        {
+          "Items": [
+            {
+              "Domain": "EXAMPLE",
+              "Forest": "example.org",
+              "Guid": "00000000-0000-0000-0000-000000000100",
+              "DistinguishedName": "CN=TEST-VM1,CN=Computers,DC=example,DC=org",
+              "CanonicalName": "example.org/Computers/TEST-VM1",
+              "PossibleLookupFailure": false,
+              "DirectoryServer": "dc1.example.org",
+              "SamName": "EXAMPLE\\TEST-VM1",
+              "SamAccountName": "TEST-VM1",
+              "DnsName": "test-vm1.example.org",
+              "Sid": "S-1-5-21-0000000000-0000000000-00000000-0000",
+              "ServicePrincipalNames": [],
+              "IPAddress": [],
+              "IPAddressResolveMethod": "None",
+              "Enabled": true,
+              "Locked": false,
+              "PropertiesFetched": 0
+            }
+          ],
+          "TotalItems": 1
+        }
+    headers:
+      Cache-Control:
+      - no-store, must-revalidate, no-cache
+      Citrix-API-Cost:
+      - '200'
+      Connection:
+      - close
+      Content-Length:
+      - '625'
+      Content-Security-Policy:
+      - frame-ancestors 'none'
+      Content-Type:
+      - application/json; charset=utf-8
+      Pragma:
+      - no-cache
+      Strict-Transport-Security:
+      - max-age=2592000; includeSubDomains; preload
+      Vary:
+      - Accept-Encoding
+      X-Content-Type-Options:
+      - nosniff
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Citrix-CustomerId:
+      - CitrixOnPremises
+      Citrix-InstanceId:
+      - 00000000-0000-0000-0000-000000000001
+      Connection:
+      - close
+      Content-Type:
+      - application/json
+      Host:
+      - ddc.example.org
+      User-Agent:
+      - Python-urllib/3.12
+      authorization:
+      - CWSAuth Bearer=MOCKED_BEARER_TOKEN
+    method: GET
+    uri: https://ddc.example.org/cvad/manage/MachineCatalogs/00000000-0000-0000-0000-000000000020
+  response:
+    body:
+      string: |-
+        {
+          "Id": "00000000-0000-0000-0000-000000000020",
+          "Name": "test-catalog1",
+          "MachineType": "Physical"
+        }
+    headers:
+      Content-Type:
+      - application/json; charset=utf-8
+    status:
+      code: 200
+      message: OK
+- request:
     body: '{"MachineName": "EXAMPLE\\TEST-VM1"}'
     headers:
       Citrix-CustomerId:
