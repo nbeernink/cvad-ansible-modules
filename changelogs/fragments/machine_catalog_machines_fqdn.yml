@@ -1,3 +1,0 @@
----
-breaking_changes:
-  - machine_catalog_machines - the ``machine_name`` parameter now expects an FQDN (e.g., ``my-machine.example.org``) instead of ``DOMAIN\MACHINENAME`` to align with all other modules in the collection and translates the name to ``DOMAIN\SamAccountName`` via the Identity API before adding to a catalog
