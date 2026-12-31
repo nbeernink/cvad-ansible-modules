@@ -4,6 +4,39 @@ nbeernink.cvad Release Notes
 
 .. contents:: Topics
 
+v0.0.16
+=======
+
+Minor Changes
+-------------
+
+- Added calls to the [Citrix Identity API][identity-api] to check if users
+  exist before adding them. Previously, this triggered a ``changed`` event
+  even when no changes occurred.
+
+  Added unit tests simulating the Identity API finding and not finding a user.
+
+  Refactored the ``matches_user`` function to be more DRY.
+
+  [identity-api]: https://developer-docs.citrix.com/us/en/citrix-virtual-apps-desktops/citrix-cvad-rest-apis/apis.html#/Identity%20APIs/Identity_GetUsers
+- Added diff-mode to ``machine_user_assignment`` module
+- Removed repeated code around status msg (``Would remove`` & ``Removed``)
+- aligned `machine_name` parameter in `delivery_group_machines` module (backwards compatible via alias `machine`)
+- machine_catalog_machines - add support for adding virtual machines to machine catalogs with ``MachineType`` set to ``Virtual`` by resolving ``HostedMachineId`` and ``HypervisorConnection`` across configured hypervisors, with an optional ``hypervisor_path`` parameter to scope the search.
+
+Breaking Changes / Porting Guide
+--------------------------------
+
+- machine_catalog_machines - the ``machine_name`` parameter now expects an FQDN (e.g., ``my-machine.example.org``) instead of ``DOMAIN\MACHINENAME`` to align with all other modules in the collection and translates the name to ``DOMAIN\SamAccountName`` via the Identity API before adding to a catalog
+
+Bugfixes
+--------
+
+- Stop redirecting maintenancemode to maintenance_mode
+  This broke the module as the new one does not handle 'state' and instead requires 'enable_maintenance_mode'
+
+  Unit tests didn't catch this because test_machine_maintenancemode.py imports machine_maintenancemode.run_module directly in Python
+
 v0.0.15
 =======
 

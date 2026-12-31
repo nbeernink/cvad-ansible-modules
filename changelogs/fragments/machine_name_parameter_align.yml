@@ -1,3 +1,0 @@
----
-minor_changes:
-  - aligned `machine_name` parameter in `delivery_group_machines` module (backwards compatible via alias `machine`)
